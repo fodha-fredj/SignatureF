@@ -1,0 +1,153 @@
+<!-- Copyright (c) Microsoft Corporation. All rights reserved. Licensed under the MIT License. -->
+<!-- This file shows how to design a first-run page that provides a welcome screen to the user about the features of the add-in. -->
+
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contoso Task Pane Add-in</title>
+
+    <!-- Office JavaScript API -->
+    <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- For more information on Fluent UI, visit https://developer.microsoft.com/fluentui#/. -->
+    <link rel="stylesheet" href="https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/office-ui-fabric-core/11.1.0/css/fabric.min.css"/>
+
+    <!-- Template styles -->
+    <link href="taskpane.css" rel="stylesheet" type="text/css" />
+</head>
+
+<body class="ms-font-m ms-welcome ms-Fabric">
+    <header class="ms-welcome__header bg-primary text-white p-3">
+        <div class="d-flex align-items-center">
+            <img width="40" height="40" src="../../assets/logo.jpg" alt="Rabt Signature" title="Rabt Signature" class="rounded me-3" />
+            <h1 class="h4 mb-0">Rabt Signature</h1>
+        </div>
+    </header>
+    <section id="sideload-msg" class="ms-welcome__main">
+        <h2 class="ms-font-xl">Please <a target="_blank" href="https://learn.microsoft.com/office/dev/add-ins/testing/test-debug-office-add-ins#sideload-an-office-add-in-for-testing">sideload</a> your add-in to see app body.</h2>
+    </section>
+    <main id="app-body" class="container-fluid p-3" style="display: none;">
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="text-center mb-3">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading signature...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-message" class="alert alert-danger d-none" role="alert">
+            <h6 class="alert-heading">Error</h6>
+            <p id="error-text" class="mb-0">Failed to load signature data.</p>
+        </div>
+
+        <!-- Signature Card -->
+        <div id="signature-card" class="card shadow-sm d-none">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-user-circle me-2"></i>
+                    Email Signature
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <img id="user-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop&crop=face&auto=format&q=80" 
+                             alt="Profile Picture" class="rounded-circle" width="80" height="80">
+                    </div>
+                    <div class="col">
+                        <h5 id="user-name" class="card-title mb-1">John Doe</h5>
+                        <p id="user-title" class="text-muted mb-1">Software Engineer</p>
+                        <p id="user-company" class="text-muted mb-1">TechCorp Inc.</p>
+                        <div class="contact-info">
+                            <p id="user-email" class="mb-1">
+                                <i class="fas fa-envelope text-primary me-2"></i>
+                                john.doe@techcorp.com
+                            </p>
+                            <p id="user-phone" class="mb-1">
+                                <i class="fas fa-phone text-primary me-2"></i>
+                                +1 (555) 123-4567
+                            </p>
+                            <p id="user-website" class="mb-0">
+                                <i class="fas fa-globe text-primary me-2"></i>
+                                www.techcorp.com
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Social Media Links -->
+                <div id="social-links" class="row mt-3">
+                    <div class="col-12">
+                        <small class="text-muted">Connect with me:</small>
+                        <div class="d-flex gap-2 mt-1">
+                            <a id="linkedin-link" href="#" class="btn btn-outline-primary btn-sm" target="_blank">
+                                <i class="fab fa-linkedin"></i> LinkedIn
+                            </a>
+                            <a id="twitter-link" href="#" class="btn btn-outline-info btn-sm" target="_blank">
+                                <i class="fab fa-twitter"></i> Twitter
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-light">
+                <div class="d-grid gap-2">
+                    <button id="insert-signature-btn" class="btn btn-success">
+                        <i class="fas fa-plus me-2"></i>
+                        Insert Signature
+                    </button>
+                    <button id="preview-signature-btn" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-2"></i>
+                        Preview Email Format
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signature Preview Modal -->
+        <div id="signature-preview" class="card mt-3 d-none">
+            <div class="card-header bg-info text-white">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-eye me-2"></i>
+                    Email Signature Preview
+                </h6>
+            </div>
+            <div class="card-body">
+                <div id="signature-preview-content" style="background-color: #f8f9fa; padding: 15px; border: 1px solid #dee2e6; border-radius: 5px;">
+                    <!-- Preview content will be inserted here -->
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted">This is how your signature will appear in emails (without Bootstrap styling)</small>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button id="close-preview-btn" class="btn btn-secondary btn-sm">
+                    <i class="fas fa-times me-2"></i>
+                    Close Preview
+                </button>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div id="success-message" class="alert alert-success d-none mt-3" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            Signature inserted successfully!
+        </div>
+    </main>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
