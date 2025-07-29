@@ -500,7 +500,7 @@ async function generateSignatureHtml(data) {
   }
   
   // Always generate a QR code - no fallback to static image
-  const qrCodeDataURL = await generateQRCode(qrUrl, 70);
+  const qrCodeDataURL = await generateQRCode(qrUrl, 75);
   
   console.log("QR URL for signature:", qrUrl);
   console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
@@ -529,12 +529,14 @@ async function generateSignatureHtml(data) {
             <tr>
               <!-- Profile Photo -->
               <td style="width: 80px; text-align: left;">
-                <img src="${data.avatar}" alt="Profile" style="border-radius: 50%; width: 60px; height: 60px;">
+                <img src="${data.avatar}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
               </td>
               <!-- QR Code -->
               <td style="text-align: right;"> 
-                <img src="${qrCodeDataURL}" alt="QR Code" style="width: 70px; height: 70px;">
-                <div style="font-size: 11px; color: #4CAF50;">Lets Connect</div>        
+                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 12px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
+                  <img src="${qrCodeDataURL}" alt="QR Code" style="width: 60px; height: 60px;">
+                  <div style="font-size: 11px; color: #6c757d; margin-top: 6px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
+                </div>       
               </td>
             </tr>
           </table>
