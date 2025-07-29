@@ -483,6 +483,68 @@ function createPlaceholderQR(size = 70) {
 }
 
 /**
+ * Convert local asset image to base64 data URL
+ */
+async function getImageAsBase64(imagePath) {
+  try {
+    const response = await fetch(imagePath);
+    if (!response.ok) {
+      console.warn(`Failed to load image: ${imagePath}`);
+      return null;
+    }
+    const blob = await response.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+  } catch (error) {
+    console.error(`Error loading image ${imagePath}:`, error);
+    return null;
+  }
+}
+
+/**
+ * Get base64 encoded social media icons
+ */
+async function getSocialIconsBase64() {
+  const iconPaths = {
+    facebook: '../../assets/facebook.png',
+    instagram: '../../assets/instagram.png',
+    twitter: '../../assets/twitter.png',
+    whatsapp: '../../assets/whatsapp.png',
+    linkedin: '../../assets/linkedin.png',
+    behance: '../../assets/behance.png',
+    dribbble: '../../assets/dribbble.png',
+    tiktok: '../../assets/tiktok.png'
+  };
+
+  const base64Icons = {};
+  
+  for (const [platform, path] of Object.entries(iconPaths)) {
+    const base64 = await getImageAsBase64(path);
+    if (base64) {
+      base64Icons[platform] = base64;
+    } else {
+      // Fallback to Unicode symbols if image fails to load
+      const unicodeSymbols = {
+        facebook: '📘',
+        instagram: '📷',
+        twitter: '🐦',
+        whatsapp: '📱',
+        linkedin: '💼',
+        behance: '🎨',
+        dribbble: '⚪',
+        tiktok: '🎵'
+      };
+      base64Icons[platform] = `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><text x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="16">${unicodeSymbols[platform]}</text></svg>`)}`;
+    }
+  }
+  
+  return base64Icons;
+}
+
+/**
  * Generate HTML signature from data (Email-compatible with inline styles, matching the new design)
  */
 async function generateSignatureHtml(data) {
@@ -505,16 +567,35 @@ async function generateSignatureHtml(data) {
   console.log("QR URL for signature:", qrUrl);
   console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
   
-  // Build social icons HTML
+  // Get base64 encoded social media icons
+  const iconBase64 = await getSocialIconsBase64();
+  
+  // Build social icons HTML with base64 images
   const socialIcons = [];
-  if (data.socialLinks.facebook) socialIcons.push(`<a href="${data.socialLinks.facebook}"><img src="https://your-domain.com/assets/facebook.png" alt="Facebook" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.instagram) socialIcons.push(`<a href="${data.socialLinks.instagram}"><img src="https://your-domain.com/assets/instagram.png" alt="Instagram" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.twitter) socialIcons.push(`<a href="${data.socialLinks.twitter}"><img src="https://your-domain.com/assets/twitter.png" alt="Twitter" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.whatsapp) socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="https://your-domain.com/assets/whatsapp.png" alt="WhatsApp" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.linkedin) socialIcons.push(`<a href="${data.socialLinks.linkedin}"><img src="https://your-domain.com/assets/linkedin.png" alt="LinkedIn" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.behance) socialIcons.push(`<a href="${data.socialLinks.behance}"><img src="https://your-domain.com/assets/behance.png" alt="Behance" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.dribble) socialIcons.push(`<a href="${data.socialLinks.dribble}"><img src="https://your-domain.com/assets/dribbble.png" alt="Dribbble" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.tiktok) socialIcons.push(`<a href="${data.socialLinks.tiktok}"><img src="https://your-domain.com/assets/tiktok.png" alt="TikTok" style="width: 24px; margin: 3px;"></a>`);
+  if (iconBase64.facebook) {
+    socialIcons.push(`<a href="${data.socialLinks.facebook}"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.instagram) {
+    socialIcons.push(`<a href="${data.socialLinks.instagram}"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.twitter) {
+    socialIcons.push(`<a href="${data.socialLinks.twitter}"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.whatsapp) {
+    socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.linkedin) {
+    socialIcons.push(`<a href="${data.socialLinks.linkedin}"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.behance) {
+    socialIcons.push(`<a href="${data.socialLinks.behance}"><img src="${iconBase64.behance}" alt="Behance" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.dribbble) {
+    socialIcons.push(`<a href="${data.socialLinks.dribble}"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
+  if (iconBase64.tiktok) {
+    socialIcons.push(`<a href="${data.socialLinks.tiktok}"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+  }
   
   return `
     <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
@@ -533,7 +614,7 @@ async function generateSignatureHtml(data) {
               </td>
               <!-- QR Code -->
               <td style="text-align: right;"> 
-                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 12px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
+                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
                   <img src="${qrCodeDataURL}" alt="QR Code" style="width: 60px; height: 60px;">
                   <div style="font-size: 11px; color: #6c757d; margin-top: 6px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
                 </div>       
@@ -565,10 +646,10 @@ async function generateSignatureHtml(data) {
           <table style="width: 100%; margin-top: 10px;">
             <tr>
               <td style="font-size: 14px;">   
-                <img src="https://your-domain.com/assets/_1.png" alt="mail" style="width: 13px; margin: 3px;"> <a href="mailto:${data.email}" style="color: #333;">${data.email}</a><br>
-                <img src="https://your-domain.com/assets/Layer_1.png" alt="website" style="width: 13px; margin: 3px;"> <a href="https://${data.website}" target="_blank" style="color: #333;">${data.website}</a><br>
-                <img src="https://your-domain.com/assets/_1-1.png" alt="phone" style="width: 13px; margin: 3px;"> ${data.phone}<br>      
-                <img src="https://your-domain.com/assets/Layer_1-1.png" alt="location" style="width: 13px; margin: 3px;"> ${data.address}
+                <span style="color: #666; margin-right: 5px; font-weight: bold;">@</span> <a href="mailto:${data.email}" style="color: #555; text-decoration: none;">${data.email}</a><br>
+                <span style="color: #666; margin-right: 5px; font-weight: bold;">🌐</span> <a href="https://${data.website}" target="_blank" style="color: #555; text-decoration: none;">${data.website}</a><br>
+                <span style="color: #666; margin-right: 5px; font-weight: bold;">📞</span> <span style="color: #555;">${data.phone}</span><br>      
+                <span style="color: #666; margin-right: 5px; font-weight: bold;">📍</span> <span style="color: #555;">${data.address}</span>
               </td>
             </tr>
           </table>
