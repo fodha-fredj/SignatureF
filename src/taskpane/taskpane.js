@@ -649,7 +649,7 @@ async function generateSignatureHtml(data) {
           <!-- Contact Info -->
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 14px;">   
+              <td style="font-size: 14px; padding-left: 10px;">   
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">@</span> <a href="mailto:${data.email}" style="color: #555; text-decoration: none;">${data.email}</a><br>
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">🌐</span> <a href="https://${data.website}" target="_blank" style="color: #555; text-decoration: none;">${data.website}</a><br>
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">📞</span> <span style="color: #555;">${data.phone}</span><br>      
@@ -659,16 +659,16 @@ async function generateSignatureHtml(data) {
           </table>
 
           <!-- Social Icons -->
-          <table style="margin: 10px auto; text-align: center;" align="left">
+          <table style="margin: 10px 0; text-align: left;" align="left">
             <tr>
-              <td style="text-align: left;">
+              <td style="text-align: left; padding-left: 10px;">
                 ${socialIcons.join('')}
               </td>
             </tr>
           </table>
 
           <!-- Footer Text -->
-          <p style="font-size: 12px; color: #666; margin-top: 10px;">
+          <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px;">
             Professional email signature powered by Rabt Digital
           </p>
         </td>
