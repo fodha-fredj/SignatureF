@@ -27,7 +27,7 @@ Office.onReady((info) => {
 });
 
 /**
- * Fetch signature data from API
+ * Fetch signature data from API (equivalent to your C# code)
  */
 async function loadSignatureData() {
   try {
@@ -35,80 +35,173 @@ async function loadSignatureData() {
     hideError();
     hideSignatureCard();
     
-    // TODO: Replace this with your actual API endpoint
-    // For now, we'll use mock data
-    const mockData = await getMockSignatureData();
+    // Step 1: POST request to get profile ID (equivalent to your C# POST request)
+    const profileData = await getProfileID('info@darkin.co');
+    if (!profileData) {
+      throw new Error('Failed to get profile ID');
+    }
     
-    // If you have a real API, use this instead:
-    // const response = await fetch('YOUR_API_ENDPOINT');
-    // const data = await response.json();
+    console.log(`Profile Link: ${profileData}`);
     
-    signatureData = mockData;
-    populateSignatureCard(signatureData);
+    // Step 2: GET request to fetch user data (equivalent to your C# GET request)
+    const userData = await getUserData(profileData);
+    if (!userData) {
+      throw new Error('Failed to get user data');
+    }
+    
+    // Populate the card with real API data
+    populateSignatureCard(userData);
     showSignatureCard();
     
   } catch (error) {
     console.error('Error loading signature data:', error);
-    showError('Failed to load signature data. Please try again.');
+    showError(`Failed to load signature data: ${error.message}`);
   } finally {
     showLoadingSpinner(false);
   }
 }
 
 /**
- * Mock signature data (replace with actual API call)
+ * POST request to get profile ID (JavaScript equivalent of your C# HttpClient POST)
  */
-async function getMockSignatureData() {
-  // Simulate API delay
-  await new Promise(resolve => setTimeout(resolve, 1000));
-  
-  return {
-    name: "Ahmed Ben Salem",
-    title: "Senior Software Engineer",
-    company: "Rabt Technologies",
-    email: "ahmed.bensalem@rabt.tech",
-    phone: "+216 20 123 456",
-    website: "www.rabt.tech",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop&crop=face&auto=format&q=80",
-    socialLinks: {
-      linkedin: "https://linkedin.com/in/ahmedbensalem",
-      twitter: "https://twitter.com/ahmedbensalem"
+async function getProfileID(email) {
+  try {
+    const formData = new FormData();
+    formData.append('email', email);
+    
+    const response = await fetch('https://rabt.digital/wp-json/wp_email/v1/get_name/', {
+      method: 'POST',
+      headers: {
+        'Cookie': 'lslb_backend=802e0484'
+      },
+      body: formData
+    });
+    
+    if (response.ok) {
+      const jsonResponse = await response.json();
+      // Extract profile_link from response (same as your C# result.data.profile_link)
+      if (jsonResponse.status === 'success' && jsonResponse.data && jsonResponse.data.profile_link) {
+        return jsonResponse.data.profile_link;
+      } else {
+        console.error('Invalid response structure:', jsonResponse);
+        return null;
+      }
+    } else {
+      console.error(`POST request failed: ${response.status}`);
+      return null;
     }
-  };
+  } catch (error) {
+    console.error('Error fetching profile ID:', error);
+    return null;
+  }
 }
 
 /**
- * Populate the signature card with data
+ * GET request to fetch user data (JavaScript equivalent of your C# HttpClient GET)
+ */
+async function getUserData(profileID) {
+  try {
+    const response = await fetch(`https://rabt.digital/wp-json/wp_get_user/v1/user/${profileID}`, {
+      method: 'GET',
+      headers: {
+        'Cookie': 'lslb_backend=802e0484'
+      }
+    });
+    
+    if (response.ok) {
+      const jsonResponse = await response.json();
+      // Extract user data from response
+      if (jsonResponse.status === 'success' && jsonResponse.data) {
+        return jsonResponse.data;
+      } else {
+        console.error('Invalid response structure:', jsonResponse);
+        return null;
+      }
+    } else {
+      console.error(`GET request failed: ${response.status}`);
+      return null;
+    }
+  } catch (error) {
+    console.error('Error fetching user data:', error);
+    return null;
+  }
+}
+
+/**
+ * Populate the signature card with real API data
  */
 function populateSignatureCard(data) {
-  document.getElementById("user-name").textContent = data.name;
-  document.getElementById("user-title").textContent = data.title;
-  document.getElementById("user-company").textContent = data.company;
-  document.getElementById("user-email").innerHTML = `<i class="fas fa-envelope text-primary me-2"></i>${data.email}`;
-  document.getElementById("user-phone").innerHTML = `<i class="fas fa-phone text-primary me-2"></i>${data.phone}`;
-  document.getElementById("user-website").innerHTML = `<i class="fas fa-globe text-primary me-2"></i>${data.website}`;
-  document.getElementById("user-avatar").src = data.avatar;
+  // Map API data to HTML elements using the correct field names from your API response
+  document.getElementById("user-name").textContent = data.user_name || "N/A";
+  document.getElementById("user-title").textContent = data.job_title || "N/A";
+  document.getElementById("user-company").textContent = data.company_name || "Rabt Technologies";
+  document.getElementById("user-email").innerHTML = `<i class="fas fa-envelope text-primary me-2"></i>${data.email || "N/A"}`;
+  document.getElementById("user-phone").innerHTML = `<i class="fas fa-phone text-primary me-2"></i>${data.phone || "N/A"}`;
+  document.getElementById("user-website").innerHTML = `<i class="fas fa-globe text-primary me-2"></i>${data.website || "N/A"}`;
   
-  // Update social links
-  if (data.socialLinks.linkedin) {
-    document.getElementById("linkedin-link").href = data.socialLinks.linkedin;
+  // Set profile picture
+  if (data.profilepicture) {
+    document.getElementById("user-avatar").src = data.profilepicture;
+  } else {
+    // Default avatar placeholder
+    const userName = data.user_name || "User";
+    document.getElementById("user-avatar").src = `https://via.placeholder.com/80x80/007bff/ffffff?text=${encodeURIComponent(userName.charAt(0))}`;
   }
-  if (data.socialLinks.twitter) {
-    document.getElementById("twitter-link").href = data.socialLinks.twitter;
+  
+  // Update social links if available
+  if (data.user_linkedin || data.linkedin) {
+    document.getElementById("linkedin-link").href = data.user_linkedin || data.linkedin;
+  } else {
+    document.getElementById("linkedin-link").href = "#";
+    document.getElementById("linkedin-link").style.opacity = "0.5";
   }
+  
+  if (data.twitter) {
+    document.getElementById("twitter-link").href = data.twitter;
+  } else {
+    document.getElementById("twitter-link").href = "#";
+    document.getElementById("twitter-link").style.opacity = "0.5";
+  }
+  
+  // Store the data globally for signature generation
+  window.signatureData = {
+    name: data.user_name || "N/A",
+    title: data.job_title || "N/A", 
+    company: data.company_name || "Rabt Technologies",
+    email: data.email || "N/A",
+    phone: data.phone || "N/A",
+    website: data.website || "N/A",
+    avatar: document.getElementById("user-avatar").src,
+    company_bg_image: data.company_bg_image || "",
+    socialLinks: {
+      linkedin: data.user_linkedin || data.linkedin || "",
+      twitter: data.twitter || "",
+      facebook: data.facebook || "",
+      behance: data.behance || "",
+      dribble: data.dribble || "",
+      reddit: data.reddit || "",
+      whatsapp: data.whatsapp || "",
+      youtube: data.youtube || "",
+      snapchat: data.snapchat || "",
+      tiktok: data.tiktok || ""
+    }
+  };
+  
+  console.log("API Data:", data);
+  console.log("Mapped Signature Data:", window.signatureData);
 }
 
 /**
  * Insert signature into email body
  */
 async function insertSignature() {
-  if (!signatureData) {
-    showError('No signature data available');
+  if (!window.signatureData) {
+    showError('No signature data available. Please wait for data to load.');
     return;
   }
   
   try {
-    const signatureHtml = generateSignatureHtml(signatureData);
+    const signatureHtml = generateSignatureHtml(window.signatureData);
     
     await Office.context.mailbox.item.body.setSelectedDataAsync(
       signatureHtml,
@@ -213,12 +306,12 @@ function showSuccess(message) {
  * Show signature preview
  */
 function showSignaturePreview() {
-  if (!signatureData) {
-    showError('No signature data available for preview');
+  if (!window.signatureData) {
+    showError('No signature data available for preview. Please wait for data to load.');
     return;
   }
   
-  const previewHtml = generateSignatureHtml(signatureData);
+  const previewHtml = generateSignatureHtml(window.signatureData);
   document.getElementById("signature-preview-content").innerHTML = previewHtml;
   document.getElementById("signature-preview").classList.remove("d-none");
 }
