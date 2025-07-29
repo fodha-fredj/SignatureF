@@ -13,7 +13,10 @@
     <!-- Office JavaScript API -->
     <script type="text/javascript" src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 
-    <!-- QR Code Library -->
+    <!-- QR Code Library - Alternative approach -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+    
+    <!-- Backup QR Code Library -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 
     <!-- Bootstrap CSS -->
@@ -73,7 +76,7 @@
                                     </td>
                                     <!-- QR Code -->
                                     <td style="text-align: right;"> 
-                                        <img src="../../assets/Vector.jpg" alt="QR Code" class="qr-img">  
+                                        <img id="qr-code-img" alt="QR Code" class="qr-img">  
                                         <div style="font-size: 11px; color: #4CAF50;">Lets Connect</div>        
                                     </td>
                                 </tr>

@@ -13,11 +13,19 @@ let signatureData = null;
 
 Office.onReady((info) => {
   if (info.host === Office.HostType.Outlook) {
+    console.log('Office is ready');
+    console.log('QRCode library available:', typeof QRCode !== 'undefined');
+    console.log('qrcode-generator library available:', typeof qrcode !== 'undefined');
+    
     document.getElementById("sideload-msg").style.display = "none";
     document.getElementById("app-body").style.display = "block";
     
-    // Load signature data when the add-in initializes
-    loadSignatureData();
+    // Wait a bit for all libraries to load, then load signature data
+    setTimeout(() => {
+      console.log('After timeout - QRCode library:', typeof QRCode !== 'undefined');
+      console.log('After timeout - qrcode-generator library:', typeof qrcode !== 'undefined');
+      loadSignatureData();
+    }, 1000);
     
     // Set up event listeners
     document.getElementById("insert-signature-btn").addEventListener("click", insertSignature);
@@ -50,7 +58,7 @@ async function loadSignatureData() {
     }
     
     // Populate the card with real API data
-    populateSignatureCard(userData);
+    await populateSignatureCard(userData);
     showSignatureCard();
     
   } catch (error) {
@@ -130,7 +138,7 @@ async function getUserData(profileID) {
 /**
  * Populate the signature card with real API data
  */
-function populateSignatureCard(data) {
+async function populateSignatureCard(data) {
   // Map API data to HTML elements using the correct field names from your API response
   document.getElementById("user-name").textContent = data.user_name || "N/A";
   document.getElementById("user-title").textContent = (data.job_title || "N/A");
@@ -178,6 +186,7 @@ function populateSignatureCard(data) {
   // Update social media links
   const socialLinks = {
     'facebook-link': data.facebook,
+    'instagram-link': data.instagram,
     'twitter-link': data.twitter,
     'linkedin-link': data.user_linkedin || data.linkedin,
     'behance-link': data.behance,
@@ -198,8 +207,9 @@ function populateSignatureCard(data) {
     }
   });
   
-  // Store the data globally for signature generation
+  // Store the data globally for signature generation - including ALL API fields
   window.signatureData = {
+    // Display fields (used in signature)
     name: data.user_name || "N/A",
     title: data.job_title || "N/A", 
     company: data.company_name || "Rabt Technologies",
@@ -209,22 +219,95 @@ function populateSignatureCard(data) {
     address: data.user_address || "N/A",
     avatar: document.getElementById("user-avatar").src,
     company_bg_image: data.company_bg_image || "",
+    
+    // Social media links
     socialLinks: {
-      linkedin: data.user_linkedin || data.linkedin || "",
-      twitter: data.twitter || "",
       facebook: data.facebook || "",
+      instagram: data.instagram || "",
+      twitter: data.twitter || "",
+      whatsapp: data.whatsapp || "",
+      linkedin: data.user_linkedin || data.linkedin || "",
       behance: data.behance || "",
       dribble: data.dribble || "",
+      tiktok: data.tiktok || "",
       reddit: data.reddit || "",
-      whatsapp: data.whatsapp || "",
       youtube: data.youtube || "",
-      snapchat: data.snapchat || "",
-      tiktok: data.tiktok || ""
+      snapchat: data.snapchat || ""
+    },
+    
+    // Complete API response data (stored for future use)
+    apiData: {
+      user_id: data.user_id || "",
+      is_admin: data.is_admin || false,
+      decoded_user_id: data.decoded_user_id || "",
+      decoded_company_id: data.decoded_company_id || "",
+      extension: data.extension || "",
+      profilepicture: data.profilepicture || "",
+      profile_unlock: data.profile_unlock || 0,
+      force_update_password: data.force_update_password || "no",
+      sec_email: data.sec_email || "",
+      sec_website: data.sec_website || "",
+      appstore: data.appstore || [],
+      playstore: data.playstore || [],
+      webapps: data.webapps || [],
+      appstore_title: data.appstore_title || "",
+      playstore_title: data.playstore_title || ""
     }
   };
   
+  // Generate and display QR code in the task pane
+  await updateQRCodeDisplay(data);
+  
   console.log("API Data:", data);
   console.log("Mapped Signature Data:", window.signatureData);
+}
+
+/**
+ * Update QR code display in the task pane
+ */
+async function updateQRCodeDisplay(data) {
+  try {
+    // Use the same QR URL logic as the signature generation
+    let qrUrl = "";
+    if (data.website && data.website !== "N/A") {
+      qrUrl = `https://${data.website}`;
+    }
+    else if (data.email && data.email !== "N/A") {
+      qrUrl = `mailto:${data.email}`;
+    } else {
+      // Default fallback to a generic LinkedIn profile page
+      qrUrl = "https://www.linkedin.com/";
+    }
+    
+    const qrCodeDataURL = await generateQRCode(qrUrl, 70);
+    
+    console.log("QR URL for task pane:", qrUrl);
+    console.log("Generated QR code for task pane:", qrCodeDataURL ? "Success" : "Failed");
+    
+    if (qrCodeDataURL) {
+      // Update the specific QR code image in the task pane
+      const qrCodeImg = document.getElementById("qr-code-img");
+      console.log("QR code element found:", qrCodeImg ? "Yes" : "No");
+      if (qrCodeImg) {
+        qrCodeImg.src = qrCodeDataURL;
+        console.log("QR code src updated");
+      }
+    }
+  } catch (error) {
+    console.error('Error updating QR code display:', error);
+    // Fallback: Generate a default LinkedIn QR code
+    try {
+      const fallbackQR = await generateQRCode("https://www.linkedin.com/", 70);
+      if (fallbackQR) {
+        const qrCodeImg = document.getElementById("qr-code-img");
+        if (qrCodeImg) {
+          qrCodeImg.src = fallbackQR;
+        }
+      }
+    } catch (fallbackError) {
+      console.error('Error generating fallback QR code:', fallbackError);
+    }
+  }
 }
 
 /**
@@ -237,7 +320,7 @@ async function insertSignature() {
   }
   
   try {
-    const signatureHtml = generateSignatureHtml(window.signatureData);
+    const signatureHtml = await generateSignatureHtml(window.signatureData);
     
     await Office.context.mailbox.item.body.setSelectedDataAsync(
       signatureHtml,
@@ -257,22 +340,144 @@ async function insertSignature() {
 }
 
 /**
- * Generate QR Code as base64 data URL
+ * Generate QR Code as base64 data URL with multiple fallback methods
  */
 async function generateQRCode(url, size = 70) {
   try {
-    const qrCodeDataURL = await QRCode.toDataURL(url, {
-      width: size,
-      height: size,
-      margin: 1,
-      color: {
-        dark: '#000000',
-        light: '#FFFFFF'
+    console.log('Attempting to generate QR code for URL:', url);
+    
+    // Validate URL
+    if (!url || url.trim() === '') {
+      console.error('Invalid URL for QR code generation:', url);
+      return null;
+    }
+    
+    // Method 1: Try the main QRCode library
+    if (typeof QRCode !== 'undefined') {
+      try {
+        console.log('Trying QRCode library method 1');
+        const qrCodeDataURL = await QRCode.toDataURL(url, {
+          width: size,
+          height: size,
+          margin: 1,
+          color: {
+            dark: '#000000',
+            light: '#FFFFFF'
+          }
+        });
+        console.log('QR code generated successfully with method 1, length:', qrCodeDataURL ? qrCodeDataURL.length : 0);
+        return qrCodeDataURL;
+      } catch (error) {
+        console.error('Method 1 failed:', error);
       }
-    });
-    return qrCodeDataURL;
+    }
+    
+    // Method 2: Try qrcode-generator library
+    if (typeof qrcode !== 'undefined') {
+      try {
+        console.log('Trying qrcode-generator library method 2');
+        const qr = qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        
+        // Create canvas and draw QR code
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const modules = qr.getModuleCount();
+        const cellSize = Math.floor(size / modules);
+        const canvasSize = cellSize * modules;
+        
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+        ctx.fillStyle = '#000000';
+        
+        for (let row = 0; row < modules; row++) {
+          for (let col = 0; col < modules; col++) {
+            if (qr.isDark(row, col)) {
+              ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+            }
+          }
+        }
+        
+        const dataURL = canvas.toDataURL('image/png');
+        console.log('QR code generated successfully with method 2, length:', dataURL ? dataURL.length : 0);
+        return dataURL;
+      } catch (error) {
+        console.error('Method 2 failed:', error);
+      }
+    }
+    
+    // Method 3: Use Google Charts API as fallback
+    try {
+      console.log('Trying Google Charts API method 3');
+      const encodedUrl = encodeURIComponent(url);
+      const googleChartsUrl = `https://chart.googleapis.com/chart?chs=${size}x${size}&cht=qr&chl=${encodedUrl}&choe=UTF-8`;
+      
+      // Convert the image to base64
+      const response = await fetch(googleChartsUrl);
+      if (response.ok) {
+        const blob = await response.blob();
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            console.log('QR code generated successfully with method 3 (Google Charts)');
+            resolve(reader.result);
+          };
+          reader.readAsDataURL(blob);
+        });
+      }
+    } catch (error) {
+      console.error('Method 3 (Google Charts) failed:', error);
+    }
+    
+    // Method 4: Create a simple placeholder image
+    console.log('All methods failed, creating placeholder');
+    return createPlaceholderQR(size);
+    
   } catch (error) {
     console.error('Error generating QR code:', error);
+    console.error('Error details:', error.message);
+    return createPlaceholderQR(size);
+  }
+}
+
+/**
+ * Create a placeholder QR code image
+ */
+function createPlaceholderQR(size = 70) {
+  try {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = size;
+    canvas.height = size;
+    
+    // Create a simple pattern
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000000';
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 2;
+    
+    // Draw border
+    ctx.strokeRect(2, 2, size-4, size-4);
+    
+    // Draw simple pattern
+    const cellSize = size / 10;
+    for (let i = 0; i < 10; i++) {
+      for (let j = 0; j < 10; j++) {
+        if ((i + j) % 2 === 0) {
+          ctx.fillRect(i * cellSize, j * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+    
+    console.log('Placeholder QR code created');
+    return canvas.toDataURL('image/png');
+  } catch (error) {
+    console.error('Failed to create placeholder QR code:', error);
     return null;
   }
 }
@@ -280,20 +485,42 @@ async function generateQRCode(url, size = 70) {
 /**
  * Generate HTML signature from data (Email-compatible with inline styles, matching the new design)
  */
-function generateSignatureHtml(data) {
+async function generateSignatureHtml(data) {
+  // Generate QR code for the user's profile or website, with appstore as fallback
+  let qrUrl = "";
+  if (data.website && data.website !== "N/A") {
+    qrUrl = `https://${data.website}`;
+  } else if (data.apiData && data.apiData.appstore && data.apiData.appstore[0]) {
+    qrUrl = data.apiData.appstore[0];
+  } else if (data.email && data.email !== "N/A") {
+    qrUrl = `mailto:${data.email}`;
+  } else {
+    // Default fallback to a generic LinkedIn profile page
+    qrUrl = "https://www.linkedin.com/";
+  }
+  
+  // Always generate a QR code - no fallback to static image
+  const qrCodeDataURL = await generateQRCode(qrUrl, 70);
+  
+  console.log("QR URL for signature:", qrUrl);
+  console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
+  
   // Build social icons HTML
   const socialIcons = [];
   if (data.socialLinks.facebook) socialIcons.push(`<a href="${data.socialLinks.facebook}"><img src="https://your-domain.com/assets/facebook.png" alt="Facebook" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.instagram) socialIcons.push(`<a href="${data.socialLinks.instagram}"><img src="https://your-domain.com/assets/instagram.png" alt="Instagram" style="width: 24px; margin: 3px;"></a>`);
   if (data.socialLinks.twitter) socialIcons.push(`<a href="${data.socialLinks.twitter}"><img src="https://your-domain.com/assets/twitter.png" alt="Twitter" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.whatsapp) socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="https://your-domain.com/assets/whatsapp.png" alt="WhatsApp" style="width: 24px; margin: 3px;"></a>`);
   if (data.socialLinks.linkedin) socialIcons.push(`<a href="${data.socialLinks.linkedin}"><img src="https://your-domain.com/assets/linkedin.png" alt="LinkedIn" style="width: 24px; margin: 3px;"></a>`);
   if (data.socialLinks.behance) socialIcons.push(`<a href="${data.socialLinks.behance}"><img src="https://your-domain.com/assets/behance.png" alt="Behance" style="width: 24px; margin: 3px;"></a>`);
-  if (data.socialLinks.whatsapp) socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="https://your-domain.com/assets/whatsapp.png" alt="WhatsApp" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.dribble) socialIcons.push(`<a href="${data.socialLinks.dribble}"><img src="https://your-domain.com/assets/dribbble.png" alt="Dribbble" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.tiktok) socialIcons.push(`<a href="${data.socialLinks.tiktok}"><img src="https://your-domain.com/assets/tiktok.png" alt="TikTok" style="width: 24px; margin: 3px;"></a>`);
   
   return `
     <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center;">
-          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 60px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
         </td>
       </tr>
       <tr>
@@ -306,7 +533,7 @@ function generateSignatureHtml(data) {
               </td>
               <!-- QR Code -->
               <td style="text-align: right;"> 
-                <img src="https://your-domain.com/assets/Vector.jpg" alt="QR Code" style="width: 70px;">  
+                <img src="${qrCodeDataURL}" alt="QR Code" style="width: 70px; height: 70px;">
                 <div style="font-size: 11px; color: #4CAF50;">Lets Connect</div>        
               </td>
             </tr>
@@ -392,15 +619,19 @@ function showSuccess(message) {
 /**
  * Show signature preview
  */
-function showSignaturePreview() {
+async function showSignaturePreview() {
   if (!window.signatureData) {
     showError('No signature data available for preview. Please wait for data to load.');
     return;
   }
   
-  const previewHtml = generateSignatureHtml(window.signatureData);
-  document.getElementById("signature-preview-content").innerHTML = previewHtml;
-  document.getElementById("signature-preview").classList.remove("d-none");
+  try {
+    const previewHtml = await generateSignatureHtml(window.signatureData);
+    document.getElementById("signature-preview-content").innerHTML = previewHtml;
+    document.getElementById("signature-preview").classList.remove("d-none");
+  } catch (error) {
+    showError('Failed to generate preview: ' + error.message);
+  }
 }
 
 /**
