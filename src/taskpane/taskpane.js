@@ -257,6 +257,27 @@ async function insertSignature() {
 }
 
 /**
+ * Generate QR Code as base64 data URL
+ */
+async function generateQRCode(url, size = 70) {
+  try {
+    const qrCodeDataURL = await QRCode.toDataURL(url, {
+      width: size,
+      height: size,
+      margin: 1,
+      color: {
+        dark: '#000000',
+        light: '#FFFFFF'
+      }
+    });
+    return qrCodeDataURL;
+  } catch (error) {
+    console.error('Error generating QR code:', error);
+    return null;
+  }
+}
+
+/**
  * Generate HTML signature from data (Email-compatible with inline styles, matching the new design)
  */
 function generateSignatureHtml(data) {
@@ -269,10 +290,10 @@ function generateSignatureHtml(data) {
   if (data.socialLinks.whatsapp) socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="https://your-domain.com/assets/whatsapp.png" alt="WhatsApp" style="width: 24px; margin: 3px;"></a>`);
   
   return `
-    <table style="font-family: Arial, sans-serif; width: 250px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+    <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center;">
-          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; display: block;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 60px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
         </td>
       </tr>
       <tr>
