@@ -199,11 +199,15 @@ async function populateSignatureCard(data) {
   Object.keys(socialLinks).forEach(linkId => {
     const linkElement = document.getElementById(linkId);
     if (socialLinks[linkId] && socialLinks[linkId] !== "") {
-      linkElement.href = socialLinks[linkId];
+      // Make the card clickable and functional
       linkElement.style.opacity = "1";
+      linkElement.style.cursor = "pointer";
+      linkElement.onclick = () => window.open(socialLinks[linkId], '_blank');
     } else {
-      linkElement.href = "#";
+      // Disable inactive social links
       linkElement.style.opacity = "0.3";
+      linkElement.style.cursor = "not-allowed";
+      linkElement.onclick = null;
     }
   });
   
@@ -570,31 +574,39 @@ async function generateSignatureHtml(data) {
   // Get base64 encoded social media icons
   const iconBase64 = await getSocialIconsBase64();
   
-  // Build social icons HTML with base64 images
+  // Build social icons HTML with base64 images - each in a small card
   const socialIcons = [];
   if (iconBase64.facebook) {
-    socialIcons.push(`<a href="${data.socialLinks.facebook}"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.instagram) {
-    socialIcons.push(`<a href="${data.socialLinks.instagram}"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.twitter) {
-    socialIcons.push(`<a href="${data.socialLinks.twitter}"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.whatsapp) {
-    socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.linkedin) {
-    socialIcons.push(`<a href="${data.socialLinks.linkedin}"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.behance) {
-    socialIcons.push(`<a href="${data.socialLinks.behance}"><img src="${iconBase64.behance}" alt="Behance" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.dribbble) {
-    socialIcons.push(`<a href="${data.socialLinks.dribble}"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   if (iconBase64.tiktok) {
-    socialIcons.push(`<a href="${data.socialLinks.tiktok}"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 24px; height: 24px; margin: 3px; border-radius: 3px;"></a>`);
+    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                  <a href="${data.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
   }
   
   return `
@@ -633,15 +645,7 @@ async function generateSignatureHtml(data) {
               </td>
             </tr>
           </table>
-          <!-- Social Icons -->
-          <table style="margin: 10px auto; text-align: center;" align="left">
-            <tr>
-              <td>
-                ${socialIcons.join('')}
-              </td>
-            </tr>
-          </table>
-
+          
           <!-- Contact Info -->
           <table style="width: 100%; margin-top: 10px;">
             <tr>
@@ -650,6 +654,15 @@ async function generateSignatureHtml(data) {
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">🌐</span> <a href="https://${data.website}" target="_blank" style="color: #555; text-decoration: none;">${data.website}</a><br>
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">📞</span> <span style="color: #555;">${data.phone}</span><br>      
                 <span style="color: #666; margin-right: 5px; font-weight: bold;">📍</span> <span style="color: #555;">${data.address}</span>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Social Icons -->
+          <table style="margin: 10px auto; text-align: center;" align="left">
+            <tr>
+              <td style="text-align: left;">
+                ${socialIcons.join('')}
               </td>
             </tr>
           </table>

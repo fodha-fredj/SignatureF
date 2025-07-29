@@ -173,6 +173,31 @@ b {
     margin: 3px;
 }
 
+.social-icon-card {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 8px;
+    display: inline-block;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    margin: 2px;
+    vertical-align: top;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.social-icon-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.social-icon-img {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
 .icon-img {
     width: 13px;
     margin-right: 5px;
