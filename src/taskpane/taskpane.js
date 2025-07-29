@@ -5,10 +5,6 @@
 
 /* global document, Office */
 
-// Import Bootstrap CSS and JS (if using npm-installed version)
-// import 'bootstrap/dist/css/bootstrap.min.css';
-// import 'bootstrap/dist/js/bootstrap.bundle.min.js';
-
 let signatureData = null;
 
 Office.onReady((info) => {
@@ -17,10 +13,39 @@ Office.onReady((info) => {
     console.log('QRCode library available:', typeof QRCode !== 'undefined');
     console.log('qrcode-generator library available:', typeof qrcode !== 'undefined');
     
+    // Fetch current user email
+    let email = '';
+    try {
+      Office.context.mailbox.getUserIdentityTokenAsync((result) => {
+        if (result.status === Office.AsyncResultStatus.Succeeded) {
+          // Parse the token to get user info
+          const token = result.value;
+          console.log('User identity token:', token);
+          
+          // For Outlook, we can also try to get the user's email directly
+          if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+            email = Office.context.mailbox.userProfile.emailAddress;
+            console.log('Current user email:', email);
+          } else {
+            console.log('User email not available through userProfile');
+          }
+        } else {
+          console.error('Failed to get user identity token:', result.error);
+        }
+      });
+      
+      // Alternative method to get email
+      if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+        email = Office.context.mailbox.userProfile.emailAddress;
+        console.log('Current user email (direct access):', email);
+      }
+    } catch (error) {
+      console.error('Error fetching user email:', error);
+    }
+    
     document.getElementById("sideload-msg").style.display = "none";
     document.getElementById("app-body").style.display = "block";
     
-    // Wait a bit for all libraries to load, then load signature data
     setTimeout(() => {
       console.log('After timeout - QRCode library:', typeof QRCode !== 'undefined');
       console.log('After timeout - qrcode-generator library:', typeof qrcode !== 'undefined');
@@ -35,7 +60,7 @@ Office.onReady((info) => {
 });
 
 /**
- * Fetch signature data from API (equivalent to your C# code)
+ * Fetch signature data from API
  */
 async function loadSignatureData() {
   try {
@@ -43,7 +68,7 @@ async function loadSignatureData() {
     hideError();
     hideSignatureCard();
     
-    // Step 1: POST request to get profile ID (equivalent to your C# POST request)
+    // Step 1: POST request to get profile ID 
     const profileData = await getProfileID('info@darkin.co');
     if (!profileData) {
       throw new Error('Failed to get profile ID');
@@ -51,13 +76,12 @@ async function loadSignatureData() {
     
     console.log(`Profile Link: ${profileData}`);
     
-    // Step 2: GET request to fetch user data (equivalent to your C# GET request)
+    // Step 2: GET request to fetch user data 
     const userData = await getUserData(profileData);
     if (!userData) {
       throw new Error('Failed to get user data');
     }
     
-    // Populate the card with real API data
     await populateSignatureCard(userData);
     showSignatureCard();
     
@@ -70,7 +94,7 @@ async function loadSignatureData() {
 }
 
 /**
- * POST request to get profile ID (JavaScript equivalent of your C# HttpClient POST)
+ * POST request to get profile ID 
  */
 async function getProfileID(email) {
   try {
@@ -87,7 +111,7 @@ async function getProfileID(email) {
     
     if (response.ok) {
       const jsonResponse = await response.json();
-      // Extract profile_link from response (same as your C# result.data.profile_link)
+      
       if (jsonResponse.status === 'success' && jsonResponse.data && jsonResponse.data.profile_link) {
         return jsonResponse.data.profile_link;
       } else {
@@ -105,7 +129,7 @@ async function getProfileID(email) {
 }
 
 /**
- * GET request to fetch user data (JavaScript equivalent of your C# HttpClient GET)
+ * GET request to fetch user data
  */
 async function getUserData(profileID) {
   try {
@@ -139,12 +163,10 @@ async function getUserData(profileID) {
  * Populate the signature card with real API data
  */
 async function populateSignatureCard(data) {
-  // Map API data to HTML elements using the correct field names from your API response
   document.getElementById("user-name").textContent = data.user_name || "N/A";
   document.getElementById("user-title").textContent = (data.job_title || "N/A");
   document.getElementById("user-company").textContent = "at " + (data.company_name || "Rabt Technologies");
   
-  // Update contact information
   const emailElement = document.getElementById("user-email");
   if (data.email) {
     emailElement.textContent = data.email;
@@ -162,7 +184,6 @@ async function populateSignatureCard(data) {
     phoneElement.textContent = data.phone;
   }
   
-  // Set address if available
   const addressElement = document.getElementById("user-address");
   if (data.user_address) {
     addressElement.textContent = data.user_address;
@@ -170,15 +191,12 @@ async function populateSignatureCard(data) {
     addressElement.textContent = "Address not available";
   }
   
-  // Set profile picture
   if (data.profilepicture) {
     document.getElementById("user-avatar").src = data.profilepicture;
   } else {
-    // Keep default profile image
     document.getElementById("user-avatar").src = "../../assets/profile.png";
   }
   
-  // Set company background image
   if (data.company_bg_image) {
     document.getElementById("company-bg-image").src = data.company_bg_image;
   }
@@ -195,25 +213,22 @@ async function populateSignatureCard(data) {
     'tiktok-link': data.tiktok
   };
   
-  // Update each social link
   Object.keys(socialLinks).forEach(linkId => {
     const linkElement = document.getElementById(linkId);
     if (socialLinks[linkId] && socialLinks[linkId] !== "") {
-      // Make the card clickable and functional
       linkElement.style.opacity = "1";
       linkElement.style.cursor = "pointer";
       linkElement.onclick = () => window.open(socialLinks[linkId], '_blank');
     } else {
-      // Disable inactive social links
       linkElement.style.opacity = "0.3";
       linkElement.style.cursor = "not-allowed";
       linkElement.onclick = null;
     }
   });
   
-  // Store the data globally for signature generation - including ALL API fields
+  // Store the data globally for signature generation 
   window.signatureData = {
-    // Display fields (used in signature)
+    // Display fields
     name: data.user_name || "N/A",
     title: data.job_title || "N/A", 
     company: data.company_name || "Rabt Technologies",
@@ -239,7 +254,7 @@ async function populateSignatureCard(data) {
       snapchat: data.snapchat || ""
     },
     
-    // Complete API response data (stored for future use)
+    // Complete API response data 
     apiData: {
       user_id: data.user_id || "",
       is_admin: data.is_admin || false,
@@ -271,7 +286,6 @@ async function populateSignatureCard(data) {
  */
 async function updateQRCodeDisplay(data) {
   try {
-    // Use the same QR URL logic as the signature generation
     let qrUrl = "";
     if (data.website && data.website !== "N/A") {
       qrUrl = `https://${data.website}`;
@@ -279,7 +293,6 @@ async function updateQRCodeDisplay(data) {
     else if (data.email && data.email !== "N/A") {
       qrUrl = `mailto:${data.email}`;
     } else {
-      // Default fallback to a generic LinkedIn profile page
       qrUrl = "https://www.linkedin.com/";
     }
     
@@ -289,7 +302,6 @@ async function updateQRCodeDisplay(data) {
     console.log("Generated QR code for task pane:", qrCodeDataURL ? "Success" : "Failed");
     
     if (qrCodeDataURL) {
-      // Update the specific QR code image in the task pane
       const qrCodeImg = document.getElementById("qr-code-img");
       console.log("QR code element found:", qrCodeImg ? "Yes" : "No");
       if (qrCodeImg) {
@@ -299,7 +311,6 @@ async function updateQRCodeDisplay(data) {
     }
   } catch (error) {
     console.error('Error updating QR code display:', error);
-    // Fallback: Generate a default LinkedIn QR code
     try {
       const fallbackQR = await generateQRCode("https://www.linkedin.com/", 70);
       if (fallbackQR) {
@@ -356,7 +367,6 @@ async function generateQRCode(url, size = 70) {
       return null;
     }
     
-    // Method 1: Try the main QRCode library
     if (typeof QRCode !== 'undefined') {
       try {
         console.log('Trying QRCode library method 1');
@@ -376,7 +386,6 @@ async function generateQRCode(url, size = 70) {
       }
     }
     
-    // Method 2: Try qrcode-generator library
     if (typeof qrcode !== 'undefined') {
       try {
         console.log('Trying qrcode-generator library method 2');
@@ -414,7 +423,6 @@ async function generateQRCode(url, size = 70) {
       }
     }
     
-    // Method 3: Use Google Charts API as fallback
     try {
       console.log('Trying Google Charts API method 3');
       const encodedUrl = encodeURIComponent(url);
@@ -437,7 +445,6 @@ async function generateQRCode(url, size = 70) {
       console.error('Method 3 (Google Charts) failed:', error);
     }
     
-    // Method 4: Create a simple placeholder image
     console.log('All methods failed, creating placeholder');
     return createPlaceholderQR(size);
     
@@ -526,7 +533,6 @@ async function getContactIconsBase64() {
     if (base64) {
       base64Icons[contact] = base64;
     } else {
-      // Fallback to black/gray styled icons if image fails to load
       const iconSvgs = {
         email: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M2 3.5A1.5 1.5 0 013.5 2h9A1.5 1.5 0 0114 3.5v9a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 12.5v-9zm1.5-.5a.5.5 0 00-.5.5v.793l5.146 3.292a.5.5 0 00.708 0L13 4.293V3.5a.5.5 0 00-.5-.5h-9z"/></svg>`,
         phone: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M3.654 1.328a.678.678 0 00-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 004.168 6.608 17.569 17.569 0 006.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 00-.063-1.015l-2.307-1.794a.678.678 0 00-.58-.122L9.98 10.93a.678.678 0 01-.78-.42l-.72-1.44a.678.678 0 01.42-.78l.498-.124a.678.678 0 00.122-.58L7.726 5.279a.678.678 0 00-1.015-.063L5.677 6.25a.678.678 0 01-.78-.42z"/></svg>`,
@@ -562,7 +568,6 @@ async function getSocialIconsBase64() {
     if (base64) {
       base64Icons[platform] = base64;
     } else {
-      // Fallback to black/gray styled icons if image fails to load
       const iconSvgs = {
         facebook: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#333"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>`,
         instagram: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#333"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>`,
@@ -581,10 +586,9 @@ async function getSocialIconsBase64() {
 }
 
 /**
- * Generate HTML signature from data (Email-compatible with inline styles, matching the new design)
+ * Generate HTML signature from data 
  */
 async function generateSignatureHtml(data) {
-  // Generate QR code for the user's profile or website, with appstore as fallback
   let qrUrl = "";
   if (data.website && data.website !== "N/A") {
     qrUrl = `https://${data.website}`;
@@ -593,20 +597,16 @@ async function generateSignatureHtml(data) {
   } else if (data.email && data.email !== "N/A") {
     qrUrl = `mailto:${data.email}`;
   } else {
-    // Default fallback to a generic LinkedIn profile page
     qrUrl = "https://www.linkedin.com/";
   }
   
-  // Always generate a QR code - no fallback to static image
   const qrCodeDataURL = await generateQRCode(qrUrl, 75);
   
   console.log("QR URL for signature:", qrUrl);
   console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
   
-  // Get base64 encoded social media icons
   const iconBase64 = await getSocialIconsBase64();
   
-  // Get base64 encoded contact icons
   const contactBase64 = await getContactIconsBase64();
   
   // Build social icons HTML with base64 images - each in a small card
@@ -741,7 +741,6 @@ function showSuccess(message) {
   successElement.innerHTML = `<i class="fas fa-check-circle me-2"></i>${message}`;
   successElement.classList.remove("d-none");
   
-  // Hide success message after 3 seconds
   setTimeout(() => {
     successElement.classList.add("d-none");
   }, 3000);
