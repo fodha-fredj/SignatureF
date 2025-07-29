@@ -52,66 +52,101 @@
         </div>
 
         <!-- Signature Card -->
-        <div id="signature-card" class="card shadow-sm d-none">
-            <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0">
-                    <i class="fas fa-user-circle me-2"></i>
-                    Email Signature
-                </h5>
+        <div id="signature-card" class="d-none">
+            <div class="signature-container">
+                <table class="cadre">
+                    <tr>
+                        <td style="padding: 0; text-align: center;">
+                            <img id="company-bg-image" src="../../assets/banner.png" alt="Banner" style="width: 100%; display: block;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 15px;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <!-- Profile Photo -->
+                                    <td style="width: 80px; text-align: left;">
+                                        <img id="user-avatar" src="../../assets/profile.png" alt="Profile" class="profile-img">
+                                    </td>
+                                    <!-- QR Code -->
+                                    <td style="text-align: right;"> 
+                                        <img src="../../assets/Vector.jpg" alt="QR Code" class="qr-img">  
+                                        <div style="font-size: 11px; color: #4CAF50;">Lets Connect</div>        
+                                    </td>
+                                </tr>
+                            </table>
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <!-- Name and Title -->
+                                    <td style="padding-left: 10px;">
+                                        <p id="user-name" style="margin: 0; font-weight: bold; font-size: 16px; color: #2ecc71;">
+                                            Loading...
+                                        </p>
+                                        <p id="user-title" style="margin: 2px 0; font-size: 14px;">Loading...</p>
+                                        <p id="user-company" style="margin: 0; font-size: 14px;">at Loading...</p>
+                                    </td>
+                                </tr>
+                            </table>
+                            <!-- Social Icons -->
+                            <table style="margin: 10px auto; text-align: center;" align="left">
+                                <tr>
+                                    <td>
+                                        <a id="facebook-link" href="#"><img src="../../assets/facebook.png" alt="Facebook" class="social-icon"></a>
+                                        <a id="instagram-link" href="#"><img src="../../assets/instagram.png" alt="Instagram" class="social-icon"></a>
+                                        <a id="twitter-link" href="#"><img src="../../assets/twitter.png" alt="Twitter" class="social-icon"></a>
+                                        <a id="whatsapp-link" href="#"><img src="../../assets/whatsapp.png" alt="WhatsApp" class="social-icon"></a>
+                                        <a id="linkedin-link" href="#"><img src="../../assets/linkedin.png" alt="LinkedIn" class="social-icon"></a>
+                                        <a id="behance-link" href="#"><img src="../../assets/behance.png" alt="Behance" class="social-icon"></a>
+                                        <a id="dribble-link" href="#"><img src="../../assets/dribbble.png" alt="Dribbble" class="social-icon"></a>
+                                        <a id="tiktok-link" href="#"><img src="../../assets/tiktok.png" alt="TikTok" class="social-icon"></a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Contact Info -->
+                            <table style="width: 100%; margin-top: 10px;">
+                                <tr>
+                                    <td style="font-size: 14px;">   
+                                        <div id="user-email-container">
+                                            <img src="../../assets/_1.png" alt="mail" class="icon-img"> 
+                                            <a id="user-email" href="mailto:" style="color: #333;">Loading...</a><br>
+                                        </div>
+                                        
+                                        <div id="user-website-container">
+                                            <img src="../../assets/Layer_1.png" alt="website" class="icon-img"> 
+                                            <a id="user-website" href="#" target="_blank" style="color: #333;">Loading...</a><br>
+                                        </div>
+                                        
+                                        <div id="user-phone-container">
+                                            <img src="../../assets/_1-1.png" alt="phone" class="icon-img"> 
+                                            <span id="user-phone">Loading...</span><br>
+                                        </div>
+                                        
+                                        <div id="user-address-container">
+                                            <img src="../../assets/Layer_1-1.png" alt="location" class="icon-img"> 
+                                            <span id="user-address">Loading address...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Footer Text -->
+                            <p style="font-size: 12px; color: #666; margin-top: 10px;">
+                                Professional email signature powered by Rabt Digital
+                            </p>
+                        </td>
+                    </tr>
+                </table>
             </div>
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-auto">
-                        <img id="user-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop&crop=face&auto=format&q=80" 
-                             alt="Profile Picture" class="rounded-circle" width="80" height="80">
-                    </div>
-                    <div class="col">
-                        <h5 id="user-name" class="card-title mb-1">Loading...</h5>
-                        <p id="user-title" class="text-muted mb-1">Loading...</p>
-                        <p id="user-company" class="text-muted mb-1">Loading...</p>
-                        <div class="contact-info">
-                            <p id="user-email" class="mb-1">
-                                <i class="fas fa-envelope text-primary me-2"></i>
-                                Loading...
-                            </p>
-                            <p id="user-phone" class="mb-1">
-                                <i class="fas fa-phone text-primary me-2"></i>
-                                Loading...
-                            </p>
-                            <p id="user-website" class="mb-0">
-                                <i class="fas fa-globe text-primary me-2"></i>
-                                Loading...
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Social Media Links -->
-                <div id="social-links" class="row mt-3">
-                    <div class="col-12">
-                        <small class="text-muted">Connect with me:</small>
-                        <div class="d-flex gap-2 mt-1">
-                            <a id="linkedin-link" href="#" class="btn btn-outline-primary btn-sm" target="_blank">
-                                <i class="fab fa-linkedin"></i> LinkedIn
-                            </a>
-                            <a id="twitter-link" href="#" class="btn btn-outline-info btn-sm" target="_blank">
-                                <i class="fab fa-twitter"></i> Twitter
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer bg-light">
-                <div class="d-grid gap-2">
-                    <button id="insert-signature-btn" class="btn btn-success">
-                        <i class="fas fa-plus me-2"></i>
-                        Insert Signature
-                    </button>
-                    <button id="preview-signature-btn" class="btn btn-outline-primary btn-sm">
-                        <i class="fas fa-eye me-2"></i>
-                        Preview Email Format
-                    </button>
-                </div>
+            
+            <!-- Action Buttons -->
+            <div style="margin-top: 15px; text-align: center;">
+                <button id="insert-signature-btn" class="ms-Button ms-Button--primary signature-btn">
+                    <span class="ms-Button-label">Insert Signature</span>
+                </button>
+                <button id="preview-signature-btn" class="ms-Button signature-btn" style="margin-top: 10px;">
+                    <span class="ms-Button-label">Preview Email Format</span>
+                </button>
             </div>
         </div>
 

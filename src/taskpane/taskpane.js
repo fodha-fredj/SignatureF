@@ -133,35 +133,70 @@ async function getUserData(profileID) {
 function populateSignatureCard(data) {
   // Map API data to HTML elements using the correct field names from your API response
   document.getElementById("user-name").textContent = data.user_name || "N/A";
-  document.getElementById("user-title").textContent = data.job_title || "N/A";
-  document.getElementById("user-company").textContent = data.company_name || "Rabt Technologies";
-  document.getElementById("user-email").innerHTML = `<i class="fas fa-envelope text-primary me-2"></i>${data.email || "N/A"}`;
-  document.getElementById("user-phone").innerHTML = `<i class="fas fa-phone text-primary me-2"></i>${data.phone || "N/A"}`;
-  document.getElementById("user-website").innerHTML = `<i class="fas fa-globe text-primary me-2"></i>${data.website || "N/A"}`;
+  document.getElementById("user-title").textContent = (data.job_title || "N/A");
+  document.getElementById("user-company").textContent = "at " + (data.company_name || "Rabt Technologies");
+  
+  // Update contact information
+  const emailElement = document.getElementById("user-email");
+  if (data.email) {
+    emailElement.textContent = data.email;
+    emailElement.href = "mailto:" + data.email;
+  }
+  
+  const websiteElement = document.getElementById("user-website");
+  if (data.website) {
+    websiteElement.textContent = data.website;
+    websiteElement.href = "https://" + data.website;
+  }
+  
+  const phoneElement = document.getElementById("user-phone");
+  if (data.phone) {
+    phoneElement.textContent = data.phone;
+  }
+  
+  // Set address if available
+  const addressElement = document.getElementById("user-address");
+  if (data.user_address) {
+    addressElement.textContent = data.user_address;
+  } else {
+    addressElement.textContent = "Address not available";
+  }
   
   // Set profile picture
   if (data.profilepicture) {
     document.getElementById("user-avatar").src = data.profilepicture;
   } else {
-    // Default avatar placeholder
-    const userName = data.user_name || "User";
-    document.getElementById("user-avatar").src = `https://via.placeholder.com/80x80/007bff/ffffff?text=${encodeURIComponent(userName.charAt(0))}`;
+    // Keep default profile image
+    document.getElementById("user-avatar").src = "../../assets/profile.png";
   }
   
-  // Update social links if available
-  if (data.user_linkedin || data.linkedin) {
-    document.getElementById("linkedin-link").href = data.user_linkedin || data.linkedin;
-  } else {
-    document.getElementById("linkedin-link").href = "#";
-    document.getElementById("linkedin-link").style.opacity = "0.5";
+  // Set company background image
+  if (data.company_bg_image) {
+    document.getElementById("company-bg-image").src = data.company_bg_image;
   }
   
-  if (data.twitter) {
-    document.getElementById("twitter-link").href = data.twitter;
-  } else {
-    document.getElementById("twitter-link").href = "#";
-    document.getElementById("twitter-link").style.opacity = "0.5";
-  }
+  // Update social media links
+  const socialLinks = {
+    'facebook-link': data.facebook,
+    'twitter-link': data.twitter,
+    'linkedin-link': data.user_linkedin || data.linkedin,
+    'behance-link': data.behance,
+    'dribble-link': data.dribble,
+    'whatsapp-link': data.whatsapp,
+    'tiktok-link': data.tiktok
+  };
+  
+  // Update each social link
+  Object.keys(socialLinks).forEach(linkId => {
+    const linkElement = document.getElementById(linkId);
+    if (socialLinks[linkId] && socialLinks[linkId] !== "") {
+      linkElement.href = socialLinks[linkId];
+      linkElement.style.opacity = "1";
+    } else {
+      linkElement.href = "#";
+      linkElement.style.opacity = "0.3";
+    }
+  });
   
   // Store the data globally for signature generation
   window.signatureData = {
@@ -171,6 +206,7 @@ function populateSignatureCard(data) {
     email: data.email || "N/A",
     phone: data.phone || "N/A",
     website: data.website || "N/A",
+    address: data.user_address || "N/A",
     avatar: document.getElementById("user-avatar").src,
     company_bg_image: data.company_bg_image || "",
     socialLinks: {
@@ -221,49 +257,79 @@ async function insertSignature() {
 }
 
 /**
- * Generate HTML signature from data (Email-compatible with inline styles)
+ * Generate HTML signature from data (Email-compatible with inline styles, matching the new design)
  */
 function generateSignatureHtml(data) {
+  // Build social icons HTML
+  const socialIcons = [];
+  if (data.socialLinks.facebook) socialIcons.push(`<a href="${data.socialLinks.facebook}"><img src="https://your-domain.com/assets/facebook.png" alt="Facebook" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.twitter) socialIcons.push(`<a href="${data.socialLinks.twitter}"><img src="https://your-domain.com/assets/twitter.png" alt="Twitter" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.linkedin) socialIcons.push(`<a href="${data.socialLinks.linkedin}"><img src="https://your-domain.com/assets/linkedin.png" alt="LinkedIn" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.behance) socialIcons.push(`<a href="${data.socialLinks.behance}"><img src="https://your-domain.com/assets/behance.png" alt="Behance" style="width: 24px; margin: 3px;"></a>`);
+  if (data.socialLinks.whatsapp) socialIcons.push(`<a href="${data.socialLinks.whatsapp}"><img src="https://your-domain.com/assets/whatsapp.png" alt="WhatsApp" style="width: 24px; margin: 3px;"></a>`);
+  
   return `
-    <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 14px; line-height: 1.6; color: #333; max-width: 500px; border-left: 4px solid #007bff; padding-left: 15px; margin: 20px 0;">
-      <table cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; width: 100%;">
-        <tr>
-          <td valign="top" style="padding-right: 20px; width: 100px;">
-            <img src="${data.avatar}" alt="${data.name}" style="width: 80px; height: 80px; border-radius: 50%; border: 3px solid #007bff; display: block;">
-          </td>
-          <td valign="top" style="padding-top: 5px;">
-            <div style="margin-bottom: 8px;">
-              <strong style="font-size: 18px; color: #007bff; font-weight: 600; display: block;">${data.name}</strong>
-            </div>
-            <div style="color: #666; margin-bottom: 4px; font-size: 14px; font-style: italic;">${data.title}</div>
-            <div style="color: #333; margin-bottom: 12px; font-weight: 500;">${data.company}</div>
-            
-            <div style="margin-bottom: 6px; font-size: 13px;">
-              <span style="color: #007bff; font-weight: bold;">✉</span> 
-              <a href="mailto:${data.email}" style="color: #007bff; text-decoration: none; margin-left: 8px;">${data.email}</a>
-            </div>
-            <div style="margin-bottom: 6px; font-size: 13px;">
-              <span style="color: #007bff; font-weight: bold;">📞</span> 
-              <span style="color: #333; margin-left: 8px;">${data.phone}</span>
-            </div>
-            <div style="margin-bottom: 12px; font-size: 13px;">
-              <span style="color: #007bff; font-weight: bold;">🌐</span> 
-              <a href="http://${data.website}" style="color: #007bff; text-decoration: none; margin-left: 8px;">${data.website}</a>
-            </div>
-            
-            <div style="border-top: 1px solid #e0e0e0; padding-top: 10px; margin-top: 12px;">
-              <span style="font-size: 12px; color: #666; margin-right: 15px;">Connect with me:</span>
-              <a href="${data.socialLinks.linkedin}" style="display: inline-block; background-color: #0077b5; color: white; padding: 4px 8px; text-decoration: none; font-size: 11px; border-radius: 3px; margin-right: 8px;">LinkedIn</a>
-              <a href="${data.socialLinks.twitter}" style="display: inline-block; background-color: #1da1f2; color: white; padding: 4px 8px; text-decoration: none; font-size: 11px; border-radius: 3px;">Twitter</a>
-            </div>
-          </td>
-        </tr>
-      </table>
-      
-      <div style="margin-top: 15px; padding-top: 10px; border-top: 2px solid #f0f0f0; font-size: 11px; color: #999; font-style: italic;">
-        This email signature was generated by Rabt Signature
-      </div>
-    </div>
+    <table style="font-family: Arial, sans-serif; width: 250px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+      <tr>
+        <td style="padding: 0; text-align: center;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; display: block;">
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 15px;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <!-- Profile Photo -->
+              <td style="width: 80px; text-align: left;">
+                <img src="${data.avatar}" alt="Profile" style="border-radius: 50%; width: 60px; height: 60px;">
+              </td>
+              <!-- QR Code -->
+              <td style="text-align: right;"> 
+                <img src="https://your-domain.com/assets/Vector.jpg" alt="QR Code" style="width: 70px;">  
+                <div style="font-size: 11px; color: #4CAF50;">Lets Connect</div>        
+              </td>
+            </tr>
+          </table>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <!-- Name and Title -->
+              <td style="padding-left: 10px;">
+                <p style="margin: 0; font-weight: bold; font-size: 16px; color: #2ecc71;">
+                  ${data.name}
+                </p>
+                <p style="margin: 2px 0; font-size: 14px;">${data.title}</p>
+                <p style="margin: 0; font-size: 14px;">at ${data.company}</p>
+              </td>
+            </tr>
+          </table>
+          <!-- Social Icons -->
+          <table style="margin: 10px auto; text-align: center;" align="left">
+            <tr>
+              <td>
+                ${socialIcons.join('')}
+              </td>
+            </tr>
+          </table>
+
+          <!-- Contact Info -->
+          <table style="width: 100%; margin-top: 10px;">
+            <tr>
+              <td style="font-size: 14px;">   
+                <img src="https://your-domain.com/assets/_1.png" alt="mail" style="width: 13px; margin: 3px;"> <a href="mailto:${data.email}" style="color: #333;">${data.email}</a><br>
+                <img src="https://your-domain.com/assets/Layer_1.png" alt="website" style="width: 13px; margin: 3px;"> <a href="https://${data.website}" target="_blank" style="color: #333;">${data.website}</a><br>
+                <img src="https://your-domain.com/assets/_1-1.png" alt="phone" style="width: 13px; margin: 3px;"> ${data.phone}<br>      
+                <img src="https://your-domain.com/assets/Layer_1-1.png" alt="location" style="width: 13px; margin: 3px;"> ${data.address}
+              </td>
+            </tr>
+          </table>
+
+          <!-- Footer Text -->
+          <p style="font-size: 12px; color: #666; margin-top: 10px;">
+            Professional email signature powered by Rabt Digital
+          </p>
+        </td>
+      </tr>
+    </table>
   `;
 }
 
