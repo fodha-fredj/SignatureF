@@ -90,7 +90,7 @@ async function getUserParameters(decoded_company_id) {
         return null;
       }
     } else {
-      console.error(`GET request failed: ${response.success.value}`);
+      console.error(`GET request failed: ${response.status}`);
       return null;
     }
   } catch (error) {
@@ -126,10 +126,11 @@ async function getImageAsBase64(imagePath) {
  */
 async function getContactIconsBase64() {
   const iconPaths = {
-    email: '../../assets/_1.png',
-    phone: '../../assets/_1-1.png',
-    website: '../../assets/Layer_1.png',
-    location: '../../assets/Layer_1-1.png'
+    email: '../../assets/email.png',
+    phone: '../../assets/phone-call.png',
+    phoneExt: '../../assets/outgoing-call.png',
+    website: '../../assets/web.png',
+    location: '../../assets/location.png'
   };
 
   const base64Icons = {};
@@ -142,6 +143,7 @@ async function getContactIconsBase64() {
       const iconSvgs = {
         email: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M2 3.5A1.5 1.5 0 013.5 2h9A1.5 1.5 0 0114 3.5v9a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 12.5v-9zm1.5-.5a.5.5 0 00-.5.5v.793l5.146 3.292a.5.5 0 00.708 0L13 4.293V3.5a.5.5 0 00-.5-.5h-9z"/></svg>`,
         phone: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M3.654 1.328a.678.678 0 00-1.015-.063L1.605 2.3c-.483.484-.661 1.169-.45 1.77a17.568 17.568 0 004.168 6.608 17.569 17.569 0 006.608 4.168c.601.211 1.286.033 1.77-.45l1.034-1.034a.678.678 0 00-.063-1.015l-2.307-1.794a.678.678 0 00-.58-.122L9.98 10.93a.678.678 0 01-.78-.42l-.72-1.44a.678.678 0 01.42-.78l.498-.124a.678.678 0 00.122-.58L7.726 5.279a.678.678 0 00-1.015-.063L5.677 6.25a.678.678 0 01-.78-.42z"/></svg>`,
+        phoneExt: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M3.925 1.745a.5.5 0 00-.812-.05L1.34 3.868a1.75 1.75 0 00-.22 2.062C2.728 8.814 6.186 12.272 9.07 13.88a1.75 1.75 0 002.062-.22l2.173-1.773a.5.5 0 00-.05-.812L11.73 10.23a.5.5 0 00-.614.062l-.907.907a.25.25 0 01-.348 0L7.73 9.067a.25.25 0 010-.348l.907-.907a.5.5 0 00.062-.614L7.854 5.673a.5.5 0 00-.812-.05L5.269 7.396a.25.25 0 01-.348 0l-.907-.907z"/><path d="M12.5 1a.5.5 0 01.5.5V2h.5a.5.5 0 010 1H13v.5a.5.5 0 01-1 0V3h-.5a.5.5 0 010-1H12v-.5a.5.5 0 01.5-.5z"/></svg>`,
         website: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M8 0C3.58 0 0 3.58 0 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zM5.53 7l.72-2.16A6.014 6.014 0 018 4.5c.65 0 1.28.1 1.87.24L10.47 7H5.53zM4.5 8l.72 2.16c-.28.65-.43 1.36-.43 2.1 0 .13.01.26.02.39A6.015 6.015 0 012 8h2.5zm3.5 6.5c-1.74 0-3.28-.71-4.4-1.85.01-.13.02-.26.02-.39 0-.74.15-1.45.43-2.1L5.53 9h4.94l1.48 1.16c.28.65.43 1.36.43 2.1 0 .13-.01.26-.02.39A5.985 5.985 0 018 14.5z"/></svg>`,
         location: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="#333"><path d="M8 16s6-5.686 6-10A6 6 0 002 6c0 4.314 6 10 6 10zm0-7a3 3 0 110-6 3 3 0 010 6z"/></svg>`
       };

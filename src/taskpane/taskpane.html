@@ -91,7 +91,7 @@
                                             Loading...
                                         </p>
                                         <p id="user-title" style="margin: 2px 0; font-size: 14px;">Loading...</p>
-                                        <p id="user-company" style="margin: 0; font-size: 14px;">at Loading...</p>
+                                        at <b id="user-company" style="margin: 0; font-size: 14px;"> Loading...</b>
                                     </td>
                                 </tr>
                             </table>
@@ -101,22 +101,27 @@
                                 <tr>
                                     <td style="font-size: 14px; padding-left: 10px;">   
                                         <div id="user-email-container">
-                                            <i class="fas fa-envelope" style="width: 13px; margin-right: 5px; color: #666;"></i>
+                                            <img src="../../assets/email.png" style="width: 13px; margin-right: 5px;">
                                             <a id="user-email" href="mailto:" style="color: #555;">Loading...</a><br>
                                         </div>
                                         
                                         <div id="user-website-container">
-                                            <i class="fas fa-globe" style="width: 13px; margin-right: 5px; color: #666;"></i>
+                                            <img src="../../assets/web.png" style="width: 13px; margin-right: 5px; color: #666;">
                                             <a id="user-website" href="#" target="_blank" style="color: #555;">Loading...</a><br>
                                         </div>
                                         
                                         <div id="user-phone-container">
-                                            <i class="fas fa-phone" style="width: 13px; margin-right: 5px; color: #666;"></i>
+                                            <img src="../../assets/phone-call.png" style="width: 13px; margin-right: 5px; color: #666;">
                                             <span id="user-phone">Loading...</span><br>
+                                        </div>
+
+                                        <div id="user-outgoing-phone-container">
+                                            <img src="../../assets/outgoing-call.png" style="width: 13px; margin-right: 5px; color: #666;">
+                                            <span id="user-phone-ext">Loading...</span><br>
                                         </div>
                                         
                                         <div id="user-address-container">
-                                            <i class="fas fa-map-marker-alt" style="width: 13px; margin-right: 5px; color: #666;"></i>
+                                            <img src="../../assets/location.png" style="width: 13px; margin-right: 5px; color: #666;">
                                             <span id="user-address">Loading address...</span>
                                         </div>
                                     </td>
@@ -192,6 +197,12 @@
 
     <!-- Bootstrap JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Services for API requests -->
+    <script src="services.js"></script>
+    
+    <!-- Main application logic -->
+    <script src="taskpane.js"></script>
 </body>
 
 </html>

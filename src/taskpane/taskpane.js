@@ -51,10 +51,20 @@ try {
       loadSignatureData();
     }, 1000);
     
-    // Set up event listeners
-    document.getElementById("insert-signature-btn").addEventListener("click", insertSignature);
-    document.getElementById("preview-signature-btn").addEventListener("click", showSignaturePreview);
-    document.getElementById("close-preview-btn").addEventListener("click", hideSignaturePreview);
+    // Set up event listeners - Remove existing listeners first to prevent duplicates
+    const insertBtn = document.getElementById("insert-signature-btn");
+    const previewBtn = document.getElementById("preview-signature-btn");
+    const closeBtn = document.getElementById("close-preview-btn");
+    
+    // Remove existing event listeners
+    insertBtn.removeEventListener("click", insertSignature);
+    previewBtn.removeEventListener("click", showSignaturePreview);
+    closeBtn.removeEventListener("click", hideSignaturePreview);
+    
+    // Add event listeners
+    insertBtn.addEventListener("click", insertSignature);
+    previewBtn.addEventListener("click", showSignaturePreview);
+    closeBtn.addEventListener("click", hideSignaturePreview);
   }
 });
 
@@ -93,7 +103,7 @@ async function loadSignatureData() {
 
     console.log(`Parameters: ${JSON.stringify(parameters)}`);
 
-    await populateSignatureCard(userData);
+    await populateSignatureCard(userData, parameters);
     showSignatureCard();
     
   } catch (error) {
@@ -105,45 +115,191 @@ async function loadSignatureData() {
 }
 
 /**
+ * Build contact items array in specified order
+ */
+function buildContactItems(data, toggleData, contactBase64, showDefaults = false) {
+  const contactItems = [];
+  
+  // 1. Email
+  if (toggleData.email || showDefaults) {
+    const emailValue = data.email && data.email !== "N/A" ? data.email : (showDefaults ? "your.email@company.com" : null);
+    if (emailValue) {
+      contactItems.push({
+        icon: contactBase64.email,
+        alt: "Email",
+        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none;">${emailValue}</a>`,
+        isLink: true
+      });
+    }
+  }
+  
+  // 2. Phone
+  if (toggleData.mobile || showDefaults) {
+    const phoneValue = data.phone && data.phone !== "N/A" ? data.phone : (showDefaults ? "N/A" : null);
+    if (phoneValue) {
+      contactItems.push({
+        icon: contactBase64.phone,
+        alt: "Phone",
+        content: `<span style="color: #555;">${phoneValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  // 3. Extension (separate from phone)
+  if (toggleData.mobile || showDefaults) {
+    const extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "N/A" : null);
+    if (extensionValue) {
+      contactItems.push({
+        icon: contactBase64.phoneExt,
+        alt: "Extension",
+        content: `<span style="color: #555;">ext. ${extensionValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  // 4. Website
+  if (toggleData.company_website || showDefaults) {
+    const websiteValue = data.website && data.website !== "N/A" ? data.website : (showDefaults ? "www.yourwebsite.com" : null);
+    if (websiteValue) {
+      contactItems.push({
+        icon: contactBase64.website,
+        alt: "Website",
+        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none;">${websiteValue}</a>`,
+        isLink: true
+      });
+    }
+  }
+  
+  // 5. Location
+  if (toggleData.company_location || showDefaults) {
+    const addressValue = data.address && data.address !== "N/A" ? data.address : (showDefaults ? "your.address" : null);
+    if (addressValue) {
+      contactItems.push({
+        icon: contactBase64.location,
+        alt: "Location",
+        content: `<span style="color: #555;">${addressValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  return contactItems;
+}
+
+/**
+ * Build contact lines with maximum 2 items per line
+ */
+function buildContactLines(contactItems) {
+  const contactLines = [];
+  for (let i = 0; i < contactItems.length; i += 2) {
+    const item1 = contactItems[i];
+    const item2 = contactItems[i + 1];
+    
+    let line = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item1.content}`;
+    
+    if (item2) {
+      line += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item2.content}`;
+    }
+    
+    contactLines.push(line);
+  }
+  return contactLines;
+}
+
+/**
  * Populate the signature card with real API data
  */
-async function populateSignatureCard(data) {
-  document.getElementById("user-name").textContent = data.user_name || "N/A";
-  document.getElementById("user-title").textContent = (data.job_title || "N/A");
-  document.getElementById("user-company").textContent = "at " + (data.company_name || "Rabt Technologies");
+async function populateSignatureCard(data, parameters) {
+  // Add error checking for DOM elements
+  const userName = document.getElementById("user-name");
+  const userTitle = document.getElementById("user-title");
+  const userCompany = document.getElementById("user-company");
   
+  if (!userName) {
+    console.error("Element with id 'user-name' not found");
+    return;
+  }
+  if (!userTitle) {
+    console.error("Element with id 'user-title' not found");
+    return;
+  }
+  if (!userCompany) {
+    console.error("Element with id 'user-company' not found");
+    return;
+  }
+  
+  userName.textContent = data.user_name || "N/A";
+  userTitle.textContent = (data.job_title || "N/A");
+  userCompany.textContent = (data.company_name || "N/A");
+  
+  // Update contact information with new formatting
+  const contactContainer = document.querySelector('#signature-card table[style*="margin-top: 10px"] td');
+  if (contactContainer) {
+    // Get toggle data for contact display
+    const toggleData = parameters?.toggle_data || {};
+    const contactBase64 = await getContactIconsBase64();
+    
+    // Build contact items and lines using the same logic as signature generation
+    // Use showDefaults=true for task pane display to show default values when data is missing
+    const contactItems = buildContactItems(data, toggleData, contactBase64, true);
+    const contactLines = buildContactLines(contactItems);
+    
+    // Update the contact container with new formatting
+    if (contactLines.length > 0) {
+      contactContainer.innerHTML = contactLines.map(line => 
+        `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 12px; line-height: 1.4;">${line}</div>`
+      ).join('');
+    } else {
+      contactContainer.innerHTML = '<span style="color: #666; font-style: italic;">No contact information available</span>';
+    }
+  }
+  
+  // Legacy individual element updates (kept for backward compatibility)
   const emailElement = document.getElementById("user-email");
-  if (data.email) {
+  if (emailElement && data.email) {
     emailElement.textContent = data.email;
     emailElement.href = "mailto:" + data.email;
   }
   
   const websiteElement = document.getElementById("user-website");
-  if (data.website) {
+  if (websiteElement && data.website) {
     websiteElement.textContent = data.website;
     websiteElement.href = "https://" + data.website;
   }
   
   const phoneElement = document.getElementById("user-phone");
-  if (data.phone) {
+  if (phoneElement && data.phone) {
     phoneElement.textContent = data.phone;
+  }
+
+  const phoneExtElement = document.getElementById("user-phone-ext");
+  if (phoneExtElement && data.extension) {
+    phoneExtElement.textContent = data.extension;
   }
   
   const addressElement = document.getElementById("user-address");
-  if (data.user_address) {
-    addressElement.textContent = data.user_address;
-  } else {
-    addressElement.textContent = "Address not available";
+  if (addressElement) {
+    if (data.user_address) {
+      addressElement.textContent = data.user_address;
+    } else {
+      addressElement.textContent = "Address not available";
+    }
   }
   
-  if (data.profilepicture) {
-    document.getElementById("user-avatar").src = data.profilepicture;
-  } else {
-    document.getElementById("user-avatar").src = "../../assets/profile.png";
+  const userAvatar = document.getElementById("user-avatar");
+  if (userAvatar) {
+    if (data.profilepicture) {
+      userAvatar.src = data.profilepicture;
+    } else {
+      userAvatar.src = "../../assets/profile.png";
+    }
   }
   
-  if (data.company_bg_image) {
-    document.getElementById("company-bg-image").src = data.company_bg_image;
+  const companyBgImage = document.getElementById("company-bg-image");
+  if (companyBgImage && data.company_bg_image) {
+    companyBgImage.src = data.company_bg_image;
   }
   
   // Update social media links
@@ -179,6 +335,7 @@ async function populateSignatureCard(data) {
     company: data.company_name || "Rabt Technologies",
     email: data.email || "N/A",
     phone: data.phone || "N/A",
+    extension: data.extension || "N/A",
     website: data.website || "N/A",
     address: data.user_address || "N/A",
     avatar: document.getElementById("user-avatar").src,
@@ -216,7 +373,10 @@ async function populateSignatureCard(data) {
       webapps: data.webapps || [],
       appstore_title: data.appstore_title || "",
       playstore_title: data.playstore_title || ""
-    }
+    },
+    
+    // Company parameters for toggle control
+    parameters: parameters || {}
   };
   
   // Generate and display QR code in the task pane
@@ -279,23 +439,42 @@ async function insertSignature() {
     return;
   }
   
+  // Prevent multiple insertions by disabling the button
+  const insertBtn = document.getElementById("insert-signature-btn");
+  if (insertBtn.disabled) {
+    return; // Already processing
+  }
+  
   try {
+    // Disable button and show loading state
+    insertBtn.disabled = true;
+    insertBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Inserting...';
+    
     const signatureHtml = await generateSignatureHtml(window.signatureData);
     
-    await Office.context.mailbox.item.body.setSelectedDataAsync(
-      signatureHtml,
-      { coercionType: Office.CoercionType.Html },
-      (result) => {
-        if (result.status === Office.AsyncResultStatus.Succeeded) {
-          showSuccess('Signature inserted successfully!');
-        } else {
-          showError('Failed to insert signature: ' + result.error.message);
+    // Use Promise to handle the async callback properly
+    await new Promise((resolve, reject) => {
+      Office.context.mailbox.item.body.setSelectedDataAsync(
+        signatureHtml,
+        { coercionType: Office.CoercionType.Html },
+        (result) => {
+          if (result.status === Office.AsyncResultStatus.Succeeded) {
+            showSuccess('Signature inserted successfully!');
+            resolve();
+          } else {
+            showError('Failed to insert signature: ' + result.error.message);
+            reject(new Error(result.error.message));
+          }
         }
-      }
-    );
+      );
+    });
   } catch (error) {
     console.error('Error inserting signature:', error);
     showError('Failed to insert signature. Please try again.');
+  } finally {
+    // Re-enable button and restore original text
+    insertBtn.disabled = false;
+    insertBtn.innerHTML = '<i class="fas fa-plus me-2"></i>Insert Signature';
   }
 }
 
@@ -442,60 +621,86 @@ function createPlaceholderQR(size = 70) {
  * Generate HTML signature from data 
  */
 async function generateSignatureHtml(data) {
+  // Get toggle data from parameters
+  const toggleData = data.parameters?.toggle_data || {};
+  const colorData = data.parameters?.color_data || {};
+  
+  // Debug logging for extension
+  console.log('Extension debug info:');
+  console.log('- data.extension:', data.extension);
+  console.log('- data.apiData.extension:', data.apiData?.extension);
+  console.log('- data.phone:', data.phone);
+  console.log('- toggleData.mobile:', toggleData.mobile);
+  console.log('- toggleData:', toggleData);
+  
+  // Determine QR URL based on toggle settings
   let qrUrl = "";
-  if (data.website && data.website !== "N/A") {
+  if (toggleData.company_website && data.website && data.website !== "N/A") {
     qrUrl = `https://${data.website}`;
   } else if (data.apiData && data.apiData.appstore && data.apiData.appstore[0]) {
     qrUrl = data.apiData.appstore[0];
-  } else if (data.email && data.email !== "N/A") {
+  } else if (toggleData.email && data.email && data.email !== "N/A") {
     qrUrl = `mailto:${data.email}`;
   } else {
     qrUrl = "https://www.linkedin.com/";
   }
   
-  const qrCodeDataURL = await generateQRCode(qrUrl, 75);
-  
-  console.log("QR URL for signature:", qrUrl);
-  console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
+  // Generate QR code only if enabled
+  let qrCodeDataURL = null;
+  if (toggleData.qr_code) {
+    qrCodeDataURL = await generateQRCode(qrUrl, 50);
+    console.log("QR URL for signature:", qrUrl);
+    console.log("Generated QR code:", qrCodeDataURL ? "Success" : "Failed");
+  }
   
   const iconBase64 = await getSocialIconsBase64();
-  
   const contactBase64 = await getContactIconsBase64();
   
-  // Build social icons HTML with base64 images - each in a small card
+  // Build social icons HTML only if company_socials is enabled
   const socialIcons = [];
-  if (iconBase64.facebook) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
+  if (toggleData.company_socials) {
+    if (iconBase64.facebook && data.socialLinks.facebook) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.instagram && data.socialLinks.instagram) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.twitter && data.socialLinks.twitter) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.whatsapp && data.socialLinks.whatsapp) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.linkedin && data.socialLinks.linkedin) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.behance && data.socialLinks.behance) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.dribbble && data.socialLinks.dribble) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.tiktok && data.socialLinks.tiktok) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
   }
-  if (iconBase64.instagram) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.twitter) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.whatsapp) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.linkedin) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.behance) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.dribbble) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
-  if (iconBase64.tiktok) {
-    socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                  <a href="${data.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
-  }
+  
+  // Build contact information using helper functions
+  // Use showDefaults=false for email signature (only show actual data)
+  const contactItems = buildContactItems(data, toggleData, contactBase64, false);
+  const contactLines = buildContactLines(contactItems);
+  
+  // Use colors from parameters or defaults
+  const primaryColor = colorData.primary || "#333";
+  const secondaryColor = colorData.secondary || "#555";
   
   return `
     <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
@@ -508,52 +713,50 @@ async function generateSignatureHtml(data) {
         <td style="padding: 15px;">
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
-              <!-- Profile Photo -->
+              <!-- Profile Photo (always shown) -->
               <td style="width: 80px; text-align: left;">
                 <img src="${data.avatar}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
               </td>
-              <!-- QR Code -->
+              <!-- QR Code (conditional) -->
+              ${toggleData.qr_code && qrCodeDataURL ? `
               <td style="text-align: right;"> 
-                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
-                  <img src="${qrCodeDataURL}" alt="QR Code" style="width: 60px; height: 60px;">
-                  <div style="font-size: 11px; color: #6c757d; margin-top: 6px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
+                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
+                  <img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;">
+                  <div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
                 </div>       
-              </td>
+              </td>` : '<td></td>'}
             </tr>
           </table>
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
-              <!-- Name and Title -->
+              <!-- Name and Title (conditional) -->
               <td style="padding-left: 10px;">
-                <p style="margin: 0; font-weight: bold; font-size: 16px; color: #333;">
-                  ${data.name}
-                </p>
-                <p style="margin: 2px 0; font-size: 14px;">${data.title}</p>
-                <p style="margin: 0; font-size: 14px;">at ${data.company}</p>
+                ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">${data.name}</p>` : ''}
+                ${toggleData.position_en ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">${data.title}</p>` : ''}
+                ${toggleData.company_name ? `at<b style="margin: 0; font-size: 14px; color: ${secondaryColor};"> ${data.company}</b>` : ''}
               </td>
             </tr>
           </table>
           
-          <!-- Contact Info -->
+          <!-- Contact Info (conditional) -->
+          ${contactLines.length > 0 ? `
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 14px; padding-left: 10px;">   
-                <img src="${contactBase64.email}" alt="Email" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 5px;"> <a href="mailto:${data.email}" style="color: #555; text-decoration: none;">${data.email}</a><br>
-                <img src="${contactBase64.website}" alt="Website" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 5px;"> <a href="https://${data.website}" target="_blank" style="color: #555; text-decoration: none;">${data.website}</a><br>
-                <img src="${contactBase64.phone}" alt="Phone" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 5px;"> <span style="color: #555;">${data.phone}</span><br>      
-                <img src="${contactBase64.location}" alt="Location" style="width: 16px; height: 16px; vertical-align: middle; margin-right: 5px;"> <span style="color: #555;">${data.address}</span>
+              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4;">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">${line}</div>`).join('')}
               </td>
             </tr>
-          </table>
+          </table>` : ''}
 
-          <!-- Social Icons -->
+          <!-- Social Icons (conditional) -->
+          ${socialIcons.length > 0 ? `
           <table style="margin: 10px 0; text-align: left;" align="left">
             <tr>
               <td style="text-align: left; padding-left: 10px;">
                 ${socialIcons.join('')}
               </td>
             </tr>
-          </table>
+          </table>` : ''}
 
           <!-- Footer Text -->
           <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px;">
