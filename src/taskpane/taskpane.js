@@ -6,7 +6,7 @@
 /* global document, Office, getProfileID, getUserData, getUserParameters, getImageAsBase64, getContactIconsBase64, getSocialIconsBase64 */
 
 let signatureData = null;
-
+let companyLocationLink = '';
 Office.onReady((info) => {
   if (info.host === Office.HostType.Outlook) {
     console.log('Office is ready');
@@ -216,7 +216,7 @@ async function populateSignatureCard(data, parameters) {
   const userName = document.getElementById("user-name");
   const userTitle = document.getElementById("user-title");
   const userCompany = document.getElementById("user-company");
-  
+
   if (!userName) {
     console.error("Element with id 'user-name' not found");
     return;
@@ -230,10 +230,72 @@ async function populateSignatureCard(data, parameters) {
     return;
   }
   
-  userName.textContent = data.user_name || "N/A";
-  userTitle.textContent = (data.job_title || "N/A");
-  userCompany.textContent = (data.company_name || "N/A");
+  // Get toggle data to determine what to display
+  const toggleData = parameters?.toggle_data || {};
+  const colorData = parameters?.color_data || {};
   
+  // Debug color data
+  console.log("=== Color Data Debug ===");
+  console.log("colorData:", colorData);
+  console.log("primary_color:", colorData.primary);
+  console.log("secondary_color:", colorData.secondary);
+  console.log("=== End Color Debug ===");
+
+  userName.style.color = colorData.primary;
+  userCompany.style.color = colorData.primary;
+
+  // Display name with Arabic support (English | Arabic)
+  let nameDisplay = "";
+  if (toggleData.name_en && toggleData.name_ar) {
+    nameDisplay = `${data.user_name || "N/A"} | ${data.user_name_ar || data.name_ar || "N/A"}`;
+  } else if (toggleData.name_en) {
+    nameDisplay = data.user_name || "N/A";
+  } else if (toggleData.name_ar) {
+    nameDisplay = data.user_name_ar || data.name_ar || "N/A";
+  } else {
+    nameDisplay = data.user_name || "N/A"; // fallback
+  }
+  userName.textContent = nameDisplay;
+  // Apply primary color to name
+  if (colorData.primary_color) {
+    userName.style.color = colorData.primary_color;
+    console.log("Applied primary color to name:", colorData.primary_color);
+  } else {
+    console.log("No primary_color found, using default");
+  }
+  
+  // Display title with Arabic support (English | Arabic)
+  let titleDisplay = "";
+  if (toggleData.position_en && toggleData.position_ar) {
+    titleDisplay = `${data.job_title || "N/A"} | ${data.job_title_ar || data.title_ar || "N/A"}`;
+  } else if (toggleData.position_en) {
+    titleDisplay = data.job_title || "N/A";
+  } else if (toggleData.position_ar) {
+    titleDisplay = data.job_title_ar || data.title_ar || "N/A";
+  } else {
+    titleDisplay = data.job_title || "N/A"; // fallback
+  }
+  userTitle.textContent = titleDisplay;
+  // Apply secondary color to job title
+  if (colorData.secondary_color) {
+    userTitle.style.color = colorData.secondary_color;
+    console.log("Applied secondary color to title:", colorData.secondary_color);
+  } else {
+    console.log("No secondary_color found, using default");
+  }
+  
+  userCompany.textContent = (data.company_name || "N/A");
+  // Apply primary color to company name as well
+  if (colorData.primary_color) {
+    userCompany.style.color = colorData.primary_color;
+    console.log("Applied primary color to company:", colorData.primary_color);
+  } else {
+    console.log("No primary_color found for company, using default");
+  }
+  
+  //update company link 
+  companyLocationLink = openFirstCompanyLocationOnMap(data);
+  console.log(`Company Location Link: ${companyLocationLink}`);
   // Update contact information with new formatting
   const contactContainer = document.querySelector('#signature-card table[style*="margin-top: 10px"] td');
   if (contactContainer) {
@@ -256,6 +318,24 @@ async function populateSignatureCard(data, parameters) {
     }
   }
   
+  // extract location from object 
+  function openFirstCompanyLocationOnMap(data) {
+    if (!data.company_locations || data.company_locations.length === 0) {
+        console.warn("No company locations available.");
+        return;
+    }
+
+    const location = data.company_locations[0];
+    console.log(`<Company locations first ob>: ${location}`);
+    console.log(`Opening location: ${location.latitude}, ${location.longitude}`);
+    const lat = location.latitude;
+    const lng = location.longitude;
+
+    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    return googleMapsUrl;
+}
+
   // Legacy individual element updates (kept for backward compatibility)
   const emailElement = document.getElementById("user-email");
   if (emailElement && data.email) {
@@ -290,8 +370,11 @@ async function populateSignatureCard(data, parameters) {
   
   const userAvatar = document.getElementById("user-avatar");
   if (userAvatar) {
-    if (data.profilepicture) {
+    if (data.profilepicture && data.profilepicture.trim() !== "") {
       userAvatar.src = data.profilepicture;
+    } else if (data.company_bg_image && data.company_bg_image.trim() !== "") {
+      userAvatar.src = data.company_bg_image;
+      console.log("Using company background image as profile fallback");
     } else {
       userAvatar.src = "../../assets/profile.png";
     }
@@ -331,6 +414,8 @@ async function populateSignatureCard(data, parameters) {
   window.signatureData = {
     // Display fields
     name: data.user_name || "N/A",
+    name_ar: data.user_name_ar || data.name_ar || "N/A",
+    job_title_ar: data.job_title_ar || data.title_ar || "N/A",
     title: data.job_title || "N/A", 
     company: data.company_name || "Rabt Technologies",
     email: data.email || "N/A",
@@ -338,7 +423,9 @@ async function populateSignatureCard(data, parameters) {
     extension: data.extension || "N/A",
     website: data.website || "N/A",
     address: data.user_address || "N/A",
-    avatar: document.getElementById("user-avatar").src,
+    avatar: (data.profilepicture && data.profilepicture.trim() !== "") ? data.profilepicture : 
+            (data.company_bg_image && data.company_bg_image.trim() !== "") ? data.company_bg_image : 
+            document.getElementById("user-avatar").src,
     company_bg_image: data.company_bg_image || "",
     
     // Social media links
@@ -376,11 +463,37 @@ async function populateSignatureCard(data, parameters) {
     },
     
     // Company parameters for toggle control
-    parameters: parameters || {}
+    parameters: parameters || {},
+    
+    // Add color data for easy access
+    colors: {
+      primary: colorData.primary_color || "#333",
+      secondary: colorData.secondary_color || "#555"
+    }
   };
+  
+  // Update footer text with fetched data or fallback
+  const footerElement = document.getElementById("footer-text");
+  if (footerElement) {
+    const footerText = parameters?.text_data?.description && parameters.text_data.description.trim() !== "" 
+      ? parameters.text_data.description 
+      : "Disclaimer would be displayed here.";
+    footerElement.textContent = footerText;
+    console.log("Footer text updated:", footerText);
+  }
   
   // Generate and display QR code in the task pane
   await updateQRCodeDisplay(data);
+  
+  // Debug Arabic fields
+  console.log("=== Arabic Fields Debug ===");
+  console.log("data.user_name_ar:", data.user_name_ar);
+  console.log("data.name_ar:", data.name_ar);
+  console.log("data.job_title_ar:", data.job_title_ar);
+  console.log("data.title_ar:", data.title_ar);
+  console.log("Final name_ar:", window.signatureData.name_ar);
+  console.log("Final job_title_ar:", window.signatureData.job_title_ar);
+  console.log("=== End Arabic Debug ===");
   
   console.log("API Data:", data);
   console.log("Mapped Signature Data:", window.signatureData);
@@ -624,7 +737,8 @@ async function generateSignatureHtml(data) {
   // Get toggle data from parameters
   const toggleData = data.parameters?.toggle_data || {};
   const colorData = data.parameters?.color_data || {};
-  
+  console.log("Toggle data:", toggleData);
+
   // Debug logging for extension
   console.log('Extension debug info:');
   console.log('- data.extension:', data.extension);
@@ -632,6 +746,14 @@ async function generateSignatureHtml(data) {
   console.log('- data.phone:', data.phone);
   console.log('- toggleData.mobile:', toggleData.mobile);
   console.log('- toggleData:', toggleData);
+  
+  // Debug Arabic toggles
+  console.log('=== Arabic Toggles Debug ===');
+  console.log('- toggleData.name_ar:', toggleData.name_ar);
+  console.log('- toggleData.position_ar:', toggleData.position_ar);
+  console.log('- data.name_ar:', data.name_ar);
+  console.log('- data.job_title_ar:', data.job_title_ar);
+  console.log('=== End Arabic Toggles Debug ===');
   
   // Determine QR URL based on toggle settings
   let qrUrl = "";
@@ -698,10 +820,18 @@ async function generateSignatureHtml(data) {
   const contactItems = buildContactItems(data, toggleData, contactBase64, false);
   const contactLines = buildContactLines(contactItems);
   
-  // Use colors from parameters or defaults
-  const primaryColor = colorData.primary || "#333";
-  const secondaryColor = colorData.secondary || "#555";
-  
+  // Use colors from data object or defaults
+  const primaryColor = data.parameters?.color_data?.primary || "#333";
+  const secondaryColor = data.parameters?.color_data?.secondary || "#555";
+  console.log("Primary Color:", primaryColor);
+  console.log("Secondary Color:", secondaryColor);
+
+  // Debug avatar fallback for signature
+  console.log("=== Avatar Debug for Signature ===");
+  console.log("data.avatar:", data.avatar);
+  console.log("Original profilepicture:", data.apiData?.profilepicture);
+  console.log("Company bg image:", data.company_bg_image);
+  console.log("=== End Avatar Debug ===");
   return `
     <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
@@ -731,10 +861,16 @@ async function generateSignatureHtml(data) {
             <tr>
               <!-- Name and Title (conditional) -->
               <td style="padding-left: 10px;">
-                ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">${data.name}</p>` : ''}
-                ${toggleData.position_en ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">${data.title}</p>` : ''}
-                ${toggleData.company_name ? `at<b style="margin: 0; font-size: 14px; color: ${secondaryColor};"> ${data.company}</b>` : ''}
-              </td>
+              <div style="pointer-events: none; user-select: none;">
+                ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">
+                  ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
+                </p>` : ''}
+                ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">
+                  ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                </p>` : ''}
+                ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <b style="margin: 0; font-size: 14px; "><a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;">${data.company}</a></b></p>` : ''}
+              </div>
+            </td>
             </tr>
           </table>
           
@@ -758,10 +894,17 @@ async function generateSignatureHtml(data) {
             </tr>
           </table>` : ''}
 
-          <!-- Footer Text -->
-          <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px;">
-            Professional email signature powered by Rabt Digital
-          </p>
+          <!-- Footer Text (conditional) -->
+          ${data.parameters?.text_data?.description ? `
+          <table style="width: 100%; margin-top: 10px; clear: both; display: block;">
+            <tr>
+              <td>
+                <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px;">
+                  ${data.parameters.text_data.description}
+                </p>
+              </td>
+            </tr>
+          </table>` : ''}
         </td>
       </tr>
     </table>
