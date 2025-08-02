@@ -58,13 +58,9 @@ try {
     
     // Remove existing event listeners
     insertBtn.removeEventListener("click", insertSignature);
-    previewBtn.removeEventListener("click", showSignaturePreview);
-    closeBtn.removeEventListener("click", hideSignaturePreview);
     
     // Add event listeners
     insertBtn.addEventListener("click", insertSignature);
-    previewBtn.addEventListener("click", showSignaturePreview);
-    closeBtn.addEventListener("click", hideSignaturePreview);
   }
 });
 
@@ -868,7 +864,7 @@ async function generateSignatureHtml(data) {
                 ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">
                   ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                 </p>` : ''}
-                ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <b style="margin: 0; font-size: 14px; "><a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;">${data.company}</a></b></p>` : ''}
+                ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
               </div>
             </td>
             </tr>
