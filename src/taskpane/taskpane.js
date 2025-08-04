@@ -143,7 +143,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
   }
   
   // 3. Extension (separate from phone)
-  if (toggleData.mobile || showDefaults) {
+  if (toggleData.extension || showDefaults) {
     const extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "N/A" : null);
     if (extensionValue) {
       contactItems.push({
@@ -187,7 +187,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
 /**
  * Build contact lines with maximum 2 items per line
  */
-function buildContactLines(contactItems) {
+function buildContactLines(contactItems, toggledata) {
   const contactLines = [];
   for (let i = 0; i < contactItems.length; i += 2) {
     const item1 = contactItems[i];
