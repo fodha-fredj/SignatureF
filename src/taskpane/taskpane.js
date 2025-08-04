@@ -374,6 +374,9 @@ async function populateSignatureCard(data, parameters) {
       if (data.profilepicture && data.profilepicture.trim() !== "") {
         userAvatar.src = data.profilepicture;
         userAvatar.style.display = "block";
+      } else if (data.company_bg_image && data.company_bg_image.trim() !== "") {
+        userAvatar.src = data.company_bg_image;
+        userAvatar.style.display = "block";
       } else {
         userAvatar.src = "../../assets/profile.png";
         userAvatar.style.display = "block";
@@ -869,7 +872,7 @@ async function generateSignatureHtml(data) {
               <!-- Profile Photo (conditional) -->
               ${toggleData.picture == 1 ? `
               <td style="width: 80px; text-align: left;">
-                <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : "../../assets/profile.png"}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
+                <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : (data.company_bg_image && data.company_bg_image.trim() !== "" ? data.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
               </td>
               <!-- Name and Title when avatar is present -->
               <td style="padding-left: 10px;">
