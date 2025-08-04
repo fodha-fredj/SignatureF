@@ -330,7 +330,7 @@ async function populateSignatureCard(data, parameters) {
     const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
 
     return googleMapsUrl;
-}
+  }
 
   // Legacy individual element updates (kept for backward compatibility)
   const emailElement = document.getElementById("user-email");
@@ -365,14 +365,41 @@ async function populateSignatureCard(data, parameters) {
   }
   
   const userAvatar = document.getElementById("user-avatar");
-  if (userAvatar) {
-    if (data.profilepicture && data.profilepicture.trim() !== "") {
-      userAvatar.src = data.profilepicture;
-    } else if (data.company_bg_image && data.company_bg_image.trim() !== "") {
-      userAvatar.src = data.company_bg_image;
-      console.log("Using company background image as profile fallback");
+  const avatarColumn = document.getElementById("avatar-column");
+  const nameTitleColumn = document.getElementById("name-title-column");
+  
+  if (userAvatar && avatarColumn && nameTitleColumn) {
+    if (toggleData.picture == 1) {
+      // Show avatar
+      if (data.profilepicture && data.profilepicture.trim() !== "") {
+        userAvatar.src = data.profilepicture;
+        userAvatar.style.display = "block";
+      } else {
+        userAvatar.src = "../../assets/profile.png";
+        userAvatar.style.display = "block";
+      }
+      avatarColumn.style.display = "table-cell";
+      
+      // Standard layout with avatar
+      nameTitleColumn.style.paddingLeft = "10px";
+      userName.style.fontSize = "16px";
+      userTitle.style.fontSize = "14px";
+      userName.style.margin = "0";
+      userTitle.style.margin = "2px 0";
+      document.querySelector("#user-company").parentElement.style.margin = "0";
     } else {
-      userAvatar.src = "../../assets/profile.png";
+      // Hide avatar
+      userAvatar.style.display = "none";
+      avatarColumn.style.display = "none";
+      
+      // Enhanced layout without avatar - full width with larger fonts
+      nameTitleColumn.style.paddingLeft = "10px";
+      userName.style.fontSize = "18px";
+      userTitle.style.fontSize = "16px";
+      userName.style.margin = "0";
+      userTitle.style.margin = "4px 0";
+      document.querySelector("#user-company").parentElement.style.margin = "4px 0";
+      document.querySelector("#user-company").style.fontSize = "16px";
     }
   }
   
@@ -839,10 +866,35 @@ async function generateSignatureHtml(data) {
         <td style="padding: 15px;">
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
-              <!-- Profile Photo (always shown) -->
+              <!-- Profile Photo (conditional) -->
+              ${toggleData.picture == 1 ? `
               <td style="width: 80px; text-align: left;">
-                <img src="${data.avatar}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
+                <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : "../../assets/profile.png"}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
               </td>
+              <!-- Name and Title when avatar is present -->
+              <td style="padding-left: 10px;">
+                <div style="pointer-events: none; user-select: none;">
+                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">
+                    ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
+                  </p>` : ''}
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">
+                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                  </p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
+                </div>
+              </td>` : `
+              <!-- Name and Title when no avatar - full width -->
+              <td style="padding-left: 10px; text-align: left;">
+                <div style="pointer-events: none; user-select: none;">
+                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor};">
+                    ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
+                  </p>` : ''}
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor};">
+                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                  </p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
+                </div>
+              </td>`}
               <!-- QR Code (conditional) -->
               ${toggleData.qr_code && qrCodeDataURL ? `
               <td style="text-align: right;"> 
@@ -851,22 +903,6 @@ async function generateSignatureHtml(data) {
                   <div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
                 </div>       
               </td>` : '<td></td>'}
-            </tr>
-          </table>
-          <table style="width: 100%; border-collapse: collapse;">
-            <tr>
-              <!-- Name and Title (conditional) -->
-              <td style="padding-left: 10px;">
-              <div style="pointer-events: none; user-select: none;">
-                ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">
-                  ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
-                </p>` : ''}
-                ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">
-                  ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
-                </p>` : ''}
-                ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
-              </div>
-            </td>
             </tr>
           </table>
           
