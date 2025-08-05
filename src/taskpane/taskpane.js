@@ -99,7 +99,7 @@ async function loadSignatureData() {
 
     console.log(`Parameters: ${JSON.stringify(parameters)}`);
 
-    await populateSignatureCard(userData, parameters);
+    await populateSignatureCard(profile_link, userData, parameters);
     showSignatureCard();
     
   } catch (error) {
@@ -221,7 +221,7 @@ function buildContactLines(contactItems, toggledata) {
 /**
  * Populate the signature card with real API data
  */
-async function populateSignatureCard(data, parameters) {
+async function populateSignatureCard(profile_link, data, parameters) {
   // Add error checking for DOM elements
   const userName = document.getElementById("user-name");
   const userTitle = document.getElementById("user-title");
@@ -436,6 +436,7 @@ async function populateSignatureCard(data, parameters) {
   // Store the data globally for signature generation 
   window.signatureData = {
     // Display fields
+    profile_link: profile_link,
     name: data.user_name || "N/A",
     name_ar: data.user_name_ar || data.name_ar || "N/A",
     job_title_ar: data.job_title_ar || data.title_ar || "N/A",
@@ -509,7 +510,7 @@ async function populateSignatureCard(data, parameters) {
   }
   
   // Generate and display QR code in the task pane
-  await updateQRCodeDisplay(data);
+  await updateQRCodeDisplay(profile_link);
   
   // Debug Arabic fields
   console.log("=== Arabic Fields Debug ===");
@@ -528,21 +529,10 @@ async function populateSignatureCard(data, parameters) {
 /**
  * Update QR code display in the task pane
  */
-async function updateQRCodeDisplay(data) {
+async function updateQRCodeDisplay(profile_link) {
   try {
-    let qrUrl = "";
-    const companyLocationUrl = openFirstCompanyLocationOnMap(data);
-    
-    if (companyLocationUrl && companyLocationUrl.trim() !== "") {
-      qrUrl = companyLocationUrl;
-    } else if (data.website && data.website !== "N/A") {
-      qrUrl = `https://${data.website}`;
-    } else if (data.email && data.email !== "N/A") {
-      qrUrl = `mailto:${data.email}`;
-    } else {
-      qrUrl = "https://www.linkedin.com/";
-    }
-    
+    let qrUrl = `https://rabt.digital/profile/?id=${profile_link}`;
+
     const qrCodeDataURL = await generateQRCode(qrUrl, 70);
     
     console.log("QR URL for task pane:", qrUrl);
@@ -558,20 +548,10 @@ async function updateQRCodeDisplay(data) {
     }
   } catch (error) {
     console.error('Error updating QR code display:', error);
-    try {
-      const fallbackQR = await generateQRCode("https://www.linkedin.com/", 70);
-      if (fallbackQR) {
-        const qrCodeImg = document.getElementById("qr-code-img");
-        if (qrCodeImg) {
-          qrCodeImg.src = fallbackQR;
-        }
-      }
-    } catch (fallbackError) {
-      console.error('Error generating fallback QR code:', fallbackError);
-    }
   }
 }
-// extract location from object 
+
+// extract location from object
   function openFirstCompanyLocationOnMap(data) {
     if (!data.company_locations || data.company_locations.length === 0) {
         console.warn("No company locations available.");
@@ -591,7 +571,7 @@ async function updateQRCodeDisplay(data) {
 /**
  * Insert signature into email body
  */
-async function insertSignature() {
+async function insertSignature(profile_link) {
   if (!window.signatureData) {
     showError('No signature data available. Please wait for data to load.');
     return;
@@ -801,20 +781,8 @@ async function generateSignatureHtml(data) {
   console.log('=== End Arabic Toggles Debug ===');
   
   // Determine QR URL based on toggle settings
-  let qrUrl = "";
-  
-  if (companyLocationLink && companyLocationLink.trim() !== "") {
-    qrUrl = companyLocationLink;
-  } else if (toggleData.company_website && data.website && data.website !== "N/A") {
-    qrUrl = `https://${data.website}`;
-  } else if (data.apiData && data.apiData.appstore && data.apiData.appstore[0]) {
-    qrUrl = data.apiData.appstore[0];
-  } else if (toggleData.email && data.email && data.email !== "N/A") {
-    qrUrl = `mailto:${data.email}`;
-  } else {
-    qrUrl = "https://www.linkedin.com/";
-  }
-  
+  let qrUrl = `https://rabt.digital/profile/?id=${data.profile_link}`
+
   // Generate QR code only if enabled
   let qrCodeDataURL = null;
   if (toggleData.qr_code) {
