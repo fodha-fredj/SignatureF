@@ -180,7 +180,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
     
     // Try to get address from company locations first
     if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) {
-      addressValue = data.company_locations[0].address;
+      addressValue = data.company_locations[0].title;
     } else if (showDefaults) {
       addressValue = "your.address";
     }
