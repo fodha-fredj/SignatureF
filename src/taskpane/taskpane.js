@@ -144,12 +144,18 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
   
   // 3. Extension (separate from phone)
   if (toggleData.extension || showDefaults) {
-    const extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "N/A" : null);
+    let extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "N/A" : null);
+    
+    // Remove "EXT" or "ext" text from the extension value
+    if (extensionValue && extensionValue !== "N/A") {
+      extensionValue = extensionValue.replace(/ext\.?\s*/gi, '').trim();
+    }
+    
     if (extensionValue) {
       contactItems.push({
         icon: contactBase64.phoneExt,
         alt: "Extension",
-        content: `<span style="color: #555;">ext. ${extensionValue}</span>`,
+        content: `<span style="color: #555;">${extensionValue}</span>`,
         isLink: false
       });
     }
@@ -170,7 +176,15 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
   
   // 5. Location
   if (toggleData.company_location || showDefaults) {
-    const addressValue = data.address && data.address !== "N/A" ? data.address : (showDefaults ? "your.address" : null);
+    let addressValue = null;
+    
+    // Try to get address from company locations first
+    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) {
+      addressValue = data.company_locations[0].address;
+    } else if (showDefaults) {
+      addressValue = "your.address";
+    }
+    
     if (addressValue) {
       contactItems.push({
         icon: contactBase64.location,
@@ -313,24 +327,6 @@ async function populateSignatureCard(data, parameters) {
       contactContainer.innerHTML = '<span style="color: #666; font-style: italic;">No contact information available</span>';
     }
   }
-  
-  // extract location from object 
-  function openFirstCompanyLocationOnMap(data) {
-    if (!data.company_locations || data.company_locations.length === 0) {
-        console.warn("No company locations available.");
-        return;
-    }
-
-    const location = data.company_locations[0];
-    console.log(`<Company locations first ob>: ${location}`);
-    console.log(`Opening location: ${location.latitude}, ${location.longitude}`);
-    const lat = location.latitude;
-    const lng = location.longitude;
-
-    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-
-    return googleMapsUrl;
-  }
 
   // Legacy individual element updates (kept for backward compatibility)
   const emailElement = document.getElementById("user-email");
@@ -355,10 +351,11 @@ async function populateSignatureCard(data, parameters) {
     phoneExtElement.textContent = data.extension;
   }
   
+  
   const addressElement = document.getElementById("user-address");
   if (addressElement) {
-    if (data.user_address) {
-      addressElement.textContent = data.user_address;
+    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) {
+      addressElement.textContent = data.company_locations[0].address;
     } else {
       addressElement.textContent = "Address not available";
     }
@@ -448,7 +445,7 @@ async function populateSignatureCard(data, parameters) {
     phone: data.phone || "N/A",
     extension: data.extension || "N/A",
     website: data.website || "N/A",
-    address: data.user_address || "N/A",
+    address: (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) ? data.company_locations[0].address : "N/A",
     avatar: (data.profilepicture && data.profilepicture.trim() !== "") ? data.profilepicture : 
             (data.company_bg_image && data.company_bg_image.trim() !== "") ? data.company_bg_image : 
             document.getElementById("user-avatar").src,
@@ -487,6 +484,9 @@ async function populateSignatureCard(data, parameters) {
       appstore_title: data.appstore_title || "",
       playstore_title: data.playstore_title || ""
     },
+    
+    // Store company locations for signature generation
+    company_locations: data.company_locations || [],
     
     // Company parameters for toggle control
     parameters: parameters || {},
@@ -531,10 +531,13 @@ async function populateSignatureCard(data, parameters) {
 async function updateQRCodeDisplay(data) {
   try {
     let qrUrl = "";
-    if (data.website && data.website !== "N/A") {
+    const companyLocationUrl = openFirstCompanyLocationOnMap(data);
+    
+    if (companyLocationUrl && companyLocationUrl.trim() !== "") {
+      qrUrl = companyLocationUrl;
+    } else if (data.website && data.website !== "N/A") {
       qrUrl = `https://${data.website}`;
-    }
-    else if (data.email && data.email !== "N/A") {
+    } else if (data.email && data.email !== "N/A") {
       qrUrl = `mailto:${data.email}`;
     } else {
       qrUrl = "https://www.linkedin.com/";
@@ -568,7 +571,23 @@ async function updateQRCodeDisplay(data) {
     }
   }
 }
+// extract location from object 
+  function openFirstCompanyLocationOnMap(data) {
+    if (!data.company_locations || data.company_locations.length === 0) {
+        console.warn("No company locations available.");
+        return;
+    }
 
+    const location = data.company_locations[0];
+    console.log(`<Company locations first ob>: ${location}`);
+    console.log(`Opening location: ${location.latitude}, ${location.longitude}`);
+    const lat = location.latitude;
+    const lng = location.longitude;
+
+    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    return googleMapsUrl;
+  }
 /**
  * Insert signature into email body
  */
@@ -783,7 +802,10 @@ async function generateSignatureHtml(data) {
   
   // Determine QR URL based on toggle settings
   let qrUrl = "";
-  if (toggleData.company_website && data.website && data.website !== "N/A") {
+  
+  if (companyLocationLink && companyLocationLink.trim() !== "") {
+    qrUrl = companyLocationLink;
+  } else if (toggleData.company_website && data.website && data.website !== "N/A") {
     qrUrl = `https://${data.website}`;
   } else if (data.apiData && data.apiData.appstore && data.apiData.appstore[0]) {
     qrUrl = data.apiData.appstore[0];
@@ -845,6 +867,15 @@ async function generateSignatureHtml(data) {
   // Use showDefaults=false for email signature (only show actual data)
   const contactItems = buildContactItems(data, toggleData, contactBase64, false);
   const contactLines = buildContactLines(contactItems);
+  
+  // Debug contact information for signature
+  console.log("=== Contact Debug for Email Signature ===");
+  console.log("data.company_locations:", data.company_locations);
+  console.log("data.address:", data.address);
+  console.log("toggleData.company_location:", toggleData.company_location);
+  console.log("contactItems:", contactItems);
+  console.log("contactLines:", contactLines);
+  console.log("=== End Contact Debug ===");
   
   // Use colors from data object or defaults
   const primaryColor = data.parameters?.color_data?.primary || "#333";
@@ -928,21 +959,15 @@ async function generateSignatureHtml(data) {
               </td>
             </tr>
           </table>` : ''}
-
-          <!-- Footer Text (conditional) -->
-          ${data.parameters?.text_data?.description ? `
-          <table style="width: 100%; margin-top: 10px; clear: both; display: block;">
-            <tr>
-              <td>
-                <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px;">
-                  ${data.parameters.text_data.description}
-                </p>
-              </td>
-            </tr>
-          </table>` : ''}
         </td>
       </tr>
     </table>
+    
+    <!-- Footer Text (conditional) - moved outside main signature table -->
+    ${data.parameters?.text_data?.description ? `
+    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0;">
+      ${data.parameters.text_data.description}
+    </p>` : ''}
   `;
 }
 
