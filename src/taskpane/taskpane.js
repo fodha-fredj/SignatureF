@@ -18,7 +18,8 @@ Office.onReady((info) => {
 try {
       Office.context.mailbox.getUserIdentityTokenAsync((result) => {
         if (result.status === Office.AsyncResultStatus.Succeeded) {
-          // Parse the token to get user info
+          return `
+    <table style="font-family: 'Poppins'; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">`// Parse the token to get user info
           const token = result.value;
           console.log('User identity token:', token);
           
@@ -123,7 +124,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.email,
         alt: "Email",
-        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none;">${emailValue}</a>`,
+        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${emailValue}</a>`,
         isLink: true
       });
     }
@@ -136,7 +137,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.phone,
         alt: "Phone",
-        content: `<span style="color: #555;">${phoneValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Poppins';">${phoneValue}</span>`,
         isLink: false
       });
     }
@@ -155,7 +156,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.phoneExt,
         alt: "Extension",
-        content: `<span style="color: #555;">${extensionValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Poppins';">${extensionValue}</span>`,
         isLink: false
       });
     }
@@ -168,7 +169,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.website,
         alt: "Website",
-        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none;">${websiteValue}</a>`,
+        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none; font-family: 'Poppins';">${websiteValue}</a>`,
         isLink: true
       });
     }
@@ -189,7 +190,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.location,
         alt: "Location",
-        content: `<span style="color: #555;">${addressValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Poppins';">${addressValue}</span>`,
         isLink: false
       });
     }
@@ -321,10 +322,10 @@ async function populateSignatureCard(profile_link, data, parameters) {
     // Update the contact container with new formatting
     if (contactLines.length > 0) {
       contactContainer.innerHTML = contactLines.map(line => 
-        `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 12px; line-height: 1.4;">${line}</div>`
+        `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 12px; line-height: 1.4; font-family: 'Poppins';">${line}</div>`
       ).join('');
     } else {
-      contactContainer.innerHTML = '<span style="color: #666; font-style: italic;">No contact information available</span>';
+      contactContainer.innerHTML = '<span style="color: #666; font-style: italic; font-family: \'Poppins\';">No contact information available</span>';
     }
   }
 
@@ -858,7 +859,7 @@ async function generateSignatureHtml(data) {
   console.log("Company bg image:", data.company_bg_image);
   console.log("=== End Avatar Debug ===");
   return `
-    <table style="font-family: Arial, sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+    <table style="font-family: 'Poppins'; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center;">
           <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
@@ -876,25 +877,25 @@ async function generateSignatureHtml(data) {
               <!-- Name and Title when avatar is present -->
               <td style="padding-left: 10px;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor};">
+                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
                     ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor};">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: 'Poppins';">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor};">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Poppins';">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Poppins';"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
                 </div>
               </td>` : `
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor};">
+                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
                     ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor};">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: 'Poppins';">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none;"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Poppins';">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Poppins';"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
@@ -902,7 +903,7 @@ async function generateSignatureHtml(data) {
               <td style="text-align: right;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
                   <img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;">
-                  <div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500;">Let's Connect</div>
+                  <div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Poppins';">Let's Connect</div>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
@@ -912,8 +913,8 @@ async function generateSignatureHtml(data) {
           ${contactLines.length > 0 ? `
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4;">   
-                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px;">${line}</div>`).join('')}
+              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4; font-family: 'Poppins';">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: 'Poppins';">${line}</div>`).join('')}
               </td>
             </tr>
           </table>` : ''}
@@ -933,7 +934,7 @@ async function generateSignatureHtml(data) {
     
     <!-- Footer Text (conditional) - moved outside main signature table -->
     ${data.parameters?.text_data?.description ? `
-    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0;">
+    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: 'Poppins';">
       ${data.parameters.text_data.description}
     </p>` : ''}
   `;
