@@ -18,8 +18,7 @@ Office.onReady((info) => {
 try {
       Office.context.mailbox.getUserIdentityTokenAsync((result) => {
         if (result.status === Office.AsyncResultStatus.Succeeded) {
-          return `
-    <table style="font-family: 'Poppins'; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">`// Parse the token to get user info
+          // Parse the token to get user info
           const token = result.value;
           console.log('User identity token:', token);
           
@@ -414,23 +413,30 @@ async function populateSignatureCard(profile_link, data, parameters) {
     'facebook-link': data.facebook,
     'instagram-link': data.instagram,
     'twitter-link': data.twitter,
-    'linkedin-link': data.user_linkedin || data.linkedin,
+    'linkedin-link': data.user_linkedin,
     'behance-link': data.behance,
     'dribble-link': data.dribble,
     'whatsapp-link': data.whatsapp,
-    'tiktok-link': data.tiktok
+    'tiktok-link': data.tiktok,
+    'snapchat-link': data.snapchat,
+    'reddit-link': data.reddit,
+    'youtube-link': data.youtube,
   };
   
   Object.keys(socialLinks).forEach(linkId => {
     const linkElement = document.getElementById(linkId);
-    if (socialLinks[linkId] && socialLinks[linkId] !== "") {
-      linkElement.style.opacity = "1";
-      linkElement.style.cursor = "pointer";
-      linkElement.onclick = () => window.open(socialLinks[linkId], '_blank');
+    if (linkElement) {  // Add null check here
+      if (socialLinks[linkId] && socialLinks[linkId] !== "") {
+        linkElement.style.opacity = "1";
+        linkElement.style.cursor = "pointer";
+        linkElement.onclick = () => window.open(socialLinks[linkId], '_blank');
+      } else {
+        linkElement.style.opacity = "0.3";
+        linkElement.style.cursor = "not-allowed";
+        linkElement.onclick = null;
+      }
     } else {
-      linkElement.style.opacity = "0.3";
-      linkElement.style.cursor = "not-allowed";
-      linkElement.onclick = null;
+      console.warn(`Element with id '${linkId}' not found in DOM`);
     }
   });
   
@@ -825,6 +831,18 @@ async function generateSignatureHtml(data) {
     if (iconBase64.dribbble && data.socialLinks.dribble) {
       socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
                     <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.reddit && data.socialLinks.reddit) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.reddit}" style="text-decoration: none;"><img src="${iconBase64.reddit}" alt="Reddit" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.youtube && data.socialLinks.youtube) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.youtube}" style="text-decoration: none;"><img src="${iconBase64.youtube}" alt="YouTube" style="width: 20px; height: 20px; display: block;"></a></div>`);
+    }
+    if (iconBase64.snapchat && data.socialLinks.snapchat) {
+      socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                    <a href="${data.socialLinks.snapchat}" style="text-decoration: none;"><img src="${iconBase64.snapchat}" alt="Snapchat" style="width: 20px; height: 20px; display: block;"></a></div>`);
     }
     if (iconBase64.tiktok && data.socialLinks.tiktok) {
       socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
