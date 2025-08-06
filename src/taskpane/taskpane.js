@@ -179,8 +179,8 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
     let addressValue = null;
     
     // Try to get address from company locations first
-    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) {
-      addressValue = data.company_locations[0].address;
+    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].title) {
+      addressValue = data.company_locations[0].title;
     } else if (showDefaults) {
       addressValue = "your.address";
     }
@@ -207,10 +207,22 @@ function buildContactLines(contactItems, toggledata) {
     const item1 = contactItems[i];
     const item2 = contactItems[i + 1];
     
-    let line = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item1.content}`;
+    // Check if item1 is a location and wrap in link if so
+    let item1Content = item1.content;
+    if (item1.alt === "Location" && companyLocationLink) {
+      item1Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${item1.content}</a>`;
+    }
+    
+    let line = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item1Content}`;
     
     if (item2) {
-      line += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item2.content}`;
+      // Check if item2 is a location and wrap in link if so
+      let item2Content = item2.content;
+      if (item2.alt === "Location" && companyLocationLink) {
+        item2Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${item2.content}</a>`;
+      }
+      
+      line += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item2Content}`;
     }
     
     contactLines.push(line);
@@ -354,8 +366,8 @@ async function populateSignatureCard(profile_link, data, parameters) {
   
   const addressElement = document.getElementById("user-address");
   if (addressElement) {
-    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) {
-      addressElement.textContent = data.company_locations[0].address;
+    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].title) {
+      addressElement.textContent = data.company_locations[0].title;
     } else {
       addressElement.textContent = "Address not available";
     }
@@ -453,7 +465,7 @@ async function populateSignatureCard(profile_link, data, parameters) {
     phone: data.phone || "N/A",
     extension: data.extension || "N/A",
     website: data.website || "N/A",
-    address: (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].address) ? data.company_locations[0].address : "N/A",
+    address: (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].title) ? data.company_locations[0].title : "N/A",
     avatar: (data.profilepicture && data.profilepicture.trim() !== "") ? data.profilepicture : 
             (data.company_bg_image && data.company_bg_image.trim() !== "") ? data.company_bg_image : 
             document.getElementById("user-avatar").src,
