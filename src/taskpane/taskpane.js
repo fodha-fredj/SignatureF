@@ -943,8 +943,8 @@ async function generateSignatureHtml(data) {
               ${toggleData.qr_code && qrCodeDataURL ? `
               <td style="text-align: right;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
-                  <img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;">
-                  <div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Poppins';">Let's Connect</div>
+                  <a href="${companyLocationLink}" ><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;"></a>
+                  <a href="${companyLocationLink}" style="text-decoration: none;"><div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Poppins';">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
