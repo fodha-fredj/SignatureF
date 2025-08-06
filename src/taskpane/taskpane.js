@@ -236,6 +236,7 @@ function buildContactLines(contactItems, toggledata) {
 async function populateSignatureCard(profile_link, data, parameters) {
   // Add error checking for DOM elements
   const userName = document.getElementById("user-name");
+  const userNameAr = document.getElementById("user-name-ar");
   const userTitle = document.getElementById("user-title");
   const userCompany = document.getElementById("user-company");
 
@@ -264,23 +265,29 @@ async function populateSignatureCard(profile_link, data, parameters) {
   console.log("=== End Color Debug ===");
 
   userName.style.color = colorData.primary;
+  userNameAr.style.color = colorData.primary;
   userCompany.style.color = colorData.primary;
 
   // Display name with Arabic support (English | Arabic)
   let nameDisplay = "";
+  let nameDisplayAr = "";
   if (toggleData.name_en && toggleData.name_ar) {
-    nameDisplay = `${data.user_name || "N/A"} | ${data.user_name_ar || data.name_ar || "N/A"}`;
+    nameDisplay = `${data.user_name || "N/A"}`;
+    nameDisplayAr = `${data.name_ar || "N/A"}`;
   } else if (toggleData.name_en) {
     nameDisplay = data.user_name || "N/A";
   } else if (toggleData.name_ar) {
-    nameDisplay = data.user_name_ar || data.name_ar || "N/A";
+    nameDisplayAr = data.name_ar || "N/A";
   } else {
     nameDisplay = data.user_name || "N/A"; // fallback
   }
+
   userName.textContent = nameDisplay;
+  userNameAr.textContent = nameDisplayAr;
   // Apply primary color to name
   if (colorData.primary_color) {
     userName.style.color = colorData.primary_color;
+    userNameAr.style.color = colorData.primary_color;
     console.log("Applied primary color to name:", colorData.primary_color);
   } else {
     console.log("No primary_color found, using default");
@@ -918,8 +925,11 @@ async function generateSignatureHtml(data) {
               <!-- Name and Title when avatar is present -->
               <td style="padding-left: 10px;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
-                    ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
+                    ${data.name}
+                  </p>` : ''}
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
+                    ${data.name_ar}
                   </p>` : ''}
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: 'Poppins';">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
@@ -930,8 +940,11 @@ async function generateSignatureHtml(data) {
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${(toggleData.name_en || toggleData.name_ar) ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
-                    ${toggleData.name_en ? data.name : ''}${(toggleData.name_en && toggleData.name_ar) ? ' | ' : ''}${toggleData.name_ar ? data.name_ar : ''}
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
+                    ${data.name}
+                  </p>` : ''}
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
+                    ${data.name_ar}
                   </p>` : ''}
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: 'Poppins';">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
