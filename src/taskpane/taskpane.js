@@ -318,6 +318,13 @@ async function populateSignatureCard(profile_link, data, parameters) {
   //update company link 
   companyLocationLink = openFirstCompanyLocationOnMap(data);
   console.log(`Company Location Link: ${companyLocationLink}`);
+  
+  // Debug profile picture data
+  console.log("=== Profile Picture Debug ===");
+  console.log("data.profilepicture:", data.profilepicture);
+  console.log("data.company_bg_image:", data.company_bg_image);
+  console.log("profilepicture exists:", data.profilepicture && data.profilepicture.trim() !== "");
+  console.log("=== End Profile Picture Debug ===");
   // Update contact information with new formatting
   const contactContainer = document.querySelector('#signature-card table[style*="margin-top: 10px"] td');
   if (contactContainer) {
@@ -470,6 +477,9 @@ async function populateSignatureCard(profile_link, data, parameters) {
             (data.company_bg_image && data.company_bg_image.trim() !== "") ? data.company_bg_image : 
             document.getElementById("user-avatar").src,
     company_bg_image: data.company_bg_image || "",
+    
+    // Store original profile picture field for signature generation
+    profilepicture: data.profilepicture || "",
     
     // Social media links
     socialLinks: {
@@ -885,6 +895,7 @@ async function generateSignatureHtml(data) {
   // Debug avatar fallback for signature
   console.log("=== Avatar Debug for Signature ===");
   console.log("data.avatar:", data.avatar);
+  console.log("data.profilepicture:", data.profilepicture);
   console.log("Original profilepicture:", data.apiData?.profilepicture);
   console.log("Company bg image:", data.company_bg_image);
   console.log("=== End Avatar Debug ===");
