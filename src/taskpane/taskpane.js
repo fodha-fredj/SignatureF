@@ -13,35 +13,6 @@ Office.onReady((info) => {
     console.log('QRCode library available:', typeof QRCode !== 'undefined');
     console.log('qrcode-generator library available:', typeof qrcode !== 'undefined');
     
-    // Fetch current user email
-    let email = '';
-try {
-      Office.context.mailbox.getUserIdentityTokenAsync((result) => {
-        if (result.status === Office.AsyncResultStatus.Succeeded) {
-          // Parse the token to get user info
-          const token = result.value;
-          console.log('User identity token:', token);
-          
-          // For Outlook, we can also try to get the user's email directly
-          if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
-            email = Office.context.mailbox.userProfile.emailAddress;
-            console.log('Current user email:', email);
-          } else {
-            console.log('User email not available through userProfile');
-          }
-        } else {
-          console.error('Failed to get user identity token:', result.error);
-        }
-      });
-      
-      // Alternative method to get email
-      if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
-        email = Office.context.mailbox.userProfile.emailAddress;
-        console.log('Current user email (direct access):', email);
-      }
-    } catch (error) {
-      console.error('Error fetching user email:', error);
-    }
     document.getElementById("sideload-msg").style.display = "none";
     document.getElementById("app-body").style.display = "block";
     
@@ -75,9 +46,9 @@ async function loadSignatureData() {
     hideSignatureCard();
     
     // Step 1: POST request to get profile ID 
-    const profile_link = await getProfileID('Fredj.fedha@gmail.com');
+    const profile_link = await getProfileID();
     if (!profile_link) {
-      throw new Error('Failed to get profile ID');
+      throw new Error('Failed to get profile ID - check your account on Rabt Web Site');
     }
 
     console.log(`Profile Link: ${profile_link}`);

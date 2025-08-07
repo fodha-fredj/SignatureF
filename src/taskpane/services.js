@@ -3,12 +3,48 @@
  */
 
 /**
+ * Fetch current user email
+ */
+async function getEmail() {
+   // Fetch current user email
+    let email = '';
+try {
+      Office.context.mailbox.getUserIdentityTokenAsync((result) => {
+        if (result.status === Office.AsyncResultStatus.Succeeded) {
+          // Parse the token to get user info
+          const token = result.value;
+          console.log('User identity token:', token);
+          
+          // For Outlook, we can also try to get the user's email directly
+          if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+            email = Office.context.mailbox.userProfile.emailAddress;
+            console.log('Current user email:', email);
+            return email;
+          } else {
+            console.log('User email not available through userProfile');
+          }
+        } else {
+          console.error('Failed to get user identity token:', result.error);
+        }
+      });
+      
+      // Alternative method to get email
+      if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+        email = Office.context.mailbox.userProfile.emailAddress;
+        console.log('Current user email (direct access):', email);
+        return email;
+      }
+    } catch (error) {
+      console.error('Error fetching user email:', error);
+    }
+}
+/**
  * POST request to get profile ID 
  */
-async function getProfileID(email) {
+async function getProfileID() {
   try {
     const formData = new FormData();
-    formData.append('email', email);
+    formData.append('email', this.getEmail());
     
     const response = await fetch('https://rabt.digital/wp-json/wp_email/v1/get_name/', {
       method: 'POST',
