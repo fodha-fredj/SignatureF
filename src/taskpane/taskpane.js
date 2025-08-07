@@ -123,7 +123,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.email,
         alt: "Email",
-        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${emailValue}</a>`,
+        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${emailValue}</a>`,
         isLink: true
       });
     }
@@ -136,7 +136,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.phone,
         alt: "Phone",
-        content: `<span style="color: #555; font-family: 'Poppins';">${phoneValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${phoneValue}</span>`,
         isLink: false
       });
     }
@@ -155,7 +155,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.phoneExt,
         alt: "Extension",
-        content: `<span style="color: #555; font-family: 'Poppins';">${extensionValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${extensionValue}</span>`,
         isLink: false
       });
     }
@@ -168,7 +168,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.website,
         alt: "Website",
-        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none; font-family: 'Poppins';">${websiteValue}</a>`,
+        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${websiteValue}</a>`,
         isLink: true
       });
     }
@@ -189,7 +189,7 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
       contactItems.push({
         icon: contactBase64.location,
         alt: "Location",
-        content: `<span style="color: #555; font-family: 'Poppins';">${addressValue}</span>`,
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${addressValue}</span>`,
         isLink: false
       });
     }
@@ -210,7 +210,7 @@ function buildContactLines(contactItems, toggledata) {
     // Check if item1 is a location and wrap in link if so
     let item1Content = item1.content;
     if (item1.alt === "Location" && companyLocationLink) {
-      item1Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${item1.content}</a>`;
+      item1Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${item1.content}</a>`;
     }
     
     let line = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item1Content}`;
@@ -219,7 +219,7 @@ function buildContactLines(contactItems, toggledata) {
       // Check if item2 is a location and wrap in link if so
       let item2Content = item2.content;
       if (item2.alt === "Location" && companyLocationLink) {
-        item2Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Poppins';">${item2.content}</a>`;
+        item2Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${item2.content}</a>`;
       }
       
       line += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item2Content}`;
@@ -283,7 +283,12 @@ async function populateSignatureCard(profile_link, data, parameters) {
   }
 
   userName.textContent = nameDisplay;
-  userNameAr.textContent = nameDisplayAr;
+  userName.style.fontFamily = "'Roboto', sans-serif"; 
+  
+  if (userNameAr) {
+    userNameAr.textContent = nameDisplayAr;
+    userNameAr.style.fontFamily = "'Sans', sans-serif"; 
+  }
   // Apply primary color to name
   if (colorData.primary_color) {
     userName.style.color = colorData.primary_color;
@@ -293,18 +298,29 @@ async function populateSignatureCard(profile_link, data, parameters) {
     console.log("No primary_color found, using default");
   }
   
-  // Display title with Arabic support (English | Arabic)
+  // Display title with Arabic support - combined on same line but with mixed fonts
   let titleDisplay = "";
   if (toggleData.position_en && toggleData.position_ar) {
     titleDisplay = `${data.job_title || "N/A"} | ${data.job_title_ar || data.title_ar || "N/A"}`;
+    userTitle.style.fontFamily = "'Roboto', 'Sans', sans-serif"; // Mixed content
   } else if (toggleData.position_en) {
     titleDisplay = data.job_title || "N/A";
+    userTitle.style.fontFamily = "'Roboto', sans-serif"; // English only
   } else if (toggleData.position_ar) {
     titleDisplay = data.job_title_ar || data.title_ar || "N/A";
+    userTitle.style.fontFamily = "'Sans', sans-serif"; // Arabic only
   } else {
     titleDisplay = data.job_title || "N/A"; // fallback
+    userTitle.style.fontFamily = "'Roboto', sans-serif"; // Default fallback
   }
+  
   userTitle.textContent = titleDisplay;
+  
+  // Hide the separate Arabic title element since we're combining them
+  const userTitleAr = document.getElementById("user-title-ar");
+  if (userTitleAr) {
+    userTitleAr.style.display = "none";
+  }
   // Apply secondary color to job title
   if (colorData.secondary_color) {
     userTitle.style.color = colorData.secondary_color;
@@ -314,6 +330,7 @@ async function populateSignatureCard(profile_link, data, parameters) {
   }
   
   userCompany.textContent = (data.company_name || "N/A");
+  userCompany.style.fontFamily = "'Roboto', sans-serif"; // Company name in English font
   // Apply primary color to company name as well
   if (colorData.primary_color) {
     userCompany.style.color = colorData.primary_color;
@@ -347,10 +364,10 @@ async function populateSignatureCard(profile_link, data, parameters) {
     // Update the contact container with new formatting
     if (contactLines.length > 0) {
       contactContainer.innerHTML = contactLines.map(line => 
-        `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 12px; line-height: 1.4; font-family: 'Poppins';">${line}</div>`
+        `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 12px; line-height: 1.4; font-family: 'Roboto', sans-serif;">${line}</div>`
       ).join('');
     } else {
-      contactContainer.innerHTML = '<span style="color: #666; font-style: italic; font-family: \'Poppins\';">No contact information available</span>';
+      contactContainer.innerHTML = '<span style="color: #666; font-style: italic; font-family: \'Roboto\', sans-serif;">No contact information available</span>';
     }
   }
 
@@ -907,7 +924,7 @@ async function generateSignatureHtml(data) {
   console.log("Company bg image:", data.company_bg_image);
   console.log("=== End Avatar Debug ===");
   return `
-    <table style="font-family: 'Poppins'; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+    <table style="font-family: 'Roboto', sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center;">
           <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
@@ -925,31 +942,31 @@ async function generateSignatureHtml(data) {
               <!-- Name and Title when avatar is present -->
               <td style="padding-left: 10px;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Poppins';">
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: 'Poppins';">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Poppins';">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Poppins';"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
                 </div>
               </td>` : `
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Poppins';">
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: 'Poppins';">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Poppins';">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Poppins';"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
@@ -957,7 +974,7 @@ async function generateSignatureHtml(data) {
               <td style="text-align: right;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
                   <a href="${qrUrl}" ><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;"></a>
-                  <a href="${qrUrl}" style="text-decoration: none;"><div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Poppins';">Let's Connect</div></a>
+                  <a href="${qrUrl}" style="text-decoration: none;"><div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Roboto', sans-serif;">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
@@ -967,8 +984,8 @@ async function generateSignatureHtml(data) {
           ${contactLines.length > 0 ? `
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4; font-family: 'Poppins';">   
-                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: 'Poppins';">${line}</div>`).join('')}
+              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4; font-family: 'Roboto', sans-serif;">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: 'Roboto', sans-serif;">${line}</div>`).join('')}
               </td>
             </tr>
           </table>` : ''}
@@ -988,7 +1005,7 @@ async function generateSignatureHtml(data) {
     
     <!-- Footer Text (conditional) - moved outside main signature table -->
     ${data.parameters?.text_data?.description ? `
-    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: 'Poppins';">
+    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: 'Roboto', sans-serif;">
       ${data.parameters.text_data.description}
     </p>` : ''}
   `;

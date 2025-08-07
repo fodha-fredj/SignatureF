@@ -9,7 +9,7 @@
      height: 100%;
      margin: 0;
      padding: 0;
-     font-family: 'Poppins';
+     font-family: 'Roboto';
  }
  
  ul {
@@ -134,7 +134,7 @@ b {
     max-width: 400px;
     border: 1px solid #eee;
     box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    font-family: 'Poppins';     
+    font-family: 'Roboto';     
 }
 
 .profile-img {
@@ -167,7 +167,7 @@ b {
     white-space: nowrap;
     line-height: 1.2;
     font-weight: 500;
-    font-family: 'Poppins';
+    font-family: 'Roboto';
 }
 
 .social-icon {
@@ -206,7 +206,7 @@ b {
 }
 
 .cadre {
-    font-family: 'Poppins';   
+    font-family: 'Roboto';   
     width: 100%;
     max-width: 280px;
     border-collapse: collapse;        
