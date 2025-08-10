@@ -73,12 +73,21 @@
                         <td style="padding: 15px;">
                             <table style="width: 100%; border-collapse: collapse;">
                                 <tr>
-                                    <!-- Profile Photo (conditional) -->
-                                    <td id="avatar-column" style="width: 80px; text-align: left;">
+                                    <!-- Profile Photo and QR Code at same level -->
+                                    <td id="avatar-column" style="width: 80px; text-align: left; vertical-align: top;">
                                         <img id="user-avatar" src="../../assets/profile.png" alt="Profile" class="profile-img">
                                     </td>
-                                    <!-- Name and Title when avatar is present -->
-                                    <td id="name-title-column" style="padding-left: 10px;">
+                                    <!-- QR Code -->
+                                    <td style="text-align: right; vertical-align: top;"> 
+                                        <div class="qr-card">
+                                            <img id="qr-code-img" alt="QR Code" class="qr-img">  
+                                            <div class="qr-text">Lets Connect</div>
+                                        </div>        
+                                    </td>
+                                </tr>
+                                <tr id="name-title-row">
+                                    <!-- Name and Title positioned below avatar - spans full width -->
+                                    <td id="name-title-column" colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
                                         <div style="pointer-events: none; user-select: none;">
                                             <p id="user-name" style="margin: 0; font-weight: bold; font-size: 16px; font-family: 'Roboto';">
                                                 Loading...
@@ -90,13 +99,6 @@
                                             <p id="user-title-ar" style="margin: 2px 0; font-size: 14px; font-family: 'Sans'; display: none;">Loading...</p>
                                             <p style="font-family: 'Roboto';">at <b id="user-company" style="margin: 0; font-size: 14px; font-family: 'Roboto';"> Loading...</b></p>
                                         </div>
-                                    </td>
-                                    <!-- QR Code -->
-                                    <td style="text-align: right;"> 
-                                        <div class="qr-card">
-                                            <img id="qr-code-img" alt="QR Code" class="qr-img">  
-                                            <div class="qr-text">Lets Connect</div>
-                                        </div>        
                                     </td>
                                 </tr>
                             </table>

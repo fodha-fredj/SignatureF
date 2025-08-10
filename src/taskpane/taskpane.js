@@ -46,7 +46,8 @@ async function loadSignatureData() {
     hideSignatureCard();
     
     // Step 1: POST request to get profile ID 
-    const profile_link = await getProfileID();
+    // const profile_link = await getProfileID();
+    const profile_link = "OEFtU1lpM0NzVUdvamRETzAzRFJsUT09";
     if (!profile_link) {
       throw new Error('Failed to get profile ID - check your account on Rabt Web Site');
     }
@@ -272,7 +273,7 @@ async function populateSignatureCard(profile_link, data, parameters) {
   // Display title with Arabic support - combined on same line but with mixed fonts
   let titleDisplay = "";
   if (toggleData.position_en && toggleData.position_ar) {
-    titleDisplay = `${data.job_title || "N/A"} | ${data.job_title_ar || data.title_ar || "N/A"}`;
+    titleDisplay = `${data.job_title || "N/A"} ${data.job_title_ar || data.title_ar || "N/A"}`;
     userTitle.style.fontFamily = "'Roboto', 'Sans', sans-serif"; // Mixed content
   } else if (toggleData.position_en) {
     titleDisplay = data.job_title || "N/A";
@@ -905,25 +906,10 @@ async function generateSignatureHtml(data) {
         <td style="padding: 15px;">
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
-              <!-- Profile Photo (conditional) -->
+              <!-- Profile Photo and QR Code at same level -->
               ${toggleData.picture == 1 ? `
-              <td style="width: 80px; text-align: left;">
+              <td style="width: 80px; text-align: left; vertical-align: top;">
                 <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : (data.company_bg_image && data.company_bg_image.trim() !== "" ? data.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
-              </td>
-              <!-- Name and Title when avatar is present -->
-              <td style="padding-left: 10px;">
-                <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
-                    ${data.name}
-                  </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
-                    ${data.name_ar}
-                  </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
-                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
-                  </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
-                </div>
               </td>` : `
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
@@ -935,20 +921,38 @@ async function generateSignatureHtml(data) {
                     ${data.name_ar}
                   </p>` : ''}
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
-                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' | ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
                   ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
               ${toggleData.qr_code && qrCodeDataURL ? `
-              <td style="text-align: right;"> 
+              <td style="text-align: right; vertical-align: top;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
                   <a href="${qrUrl}" ><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;"></a>
                   <a href="${qrUrl}" style="text-decoration: none;"><div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Roboto', sans-serif;">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
+            ${toggleData.picture == 1 ? `
+            <tr>
+              <!-- Name and Title when avatar is present - positioned below avatar -->
+              <td colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
+                <div style="pointer-events: none; user-select: none;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
+                    ${data.name}
+                  </p>` : ''}
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
+                    ${data.name_ar}
+                  </p>` : ''}
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
+                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                  </p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
+                </div>
+              </td>
+            </tr>` : ''}
           </table>
           
           <!-- Contact Info (conditional) -->
