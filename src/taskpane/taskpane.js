@@ -24,14 +24,17 @@ Office.onReady((info) => {
     
     // Set up event listeners - Remove existing listeners first to prevent duplicates
     const insertBtn = document.getElementById("insert-signature-btn");
+    const downloadBtn = document.getElementById("download-signature-btn");
     const previewBtn = document.getElementById("preview-signature-btn");
     const closeBtn = document.getElementById("close-preview-btn");
     
     // Remove existing event listeners
     insertBtn.removeEventListener("click", insertSignature);
+    if (downloadBtn) downloadBtn.removeEventListener("click", downloadSignatureAsHTML);
     
     // Add event listeners
     insertBtn.addEventListener("click", insertSignature);
+    if (downloadBtn) downloadBtn.addEventListener("click", downloadSignatureAsHTML);
   }
 });
 
@@ -615,10 +618,13 @@ async function insertSignature(profile_link) {
     
     const signatureHtml = await generateSignatureHtml(window.signatureData);
     
+    // Add some space above the signature
+    const signatureWithSpace = `<br><br><br><br><br>${signatureHtml}`;
+    
     // Use Promise to handle the async callback properly
     await new Promise((resolve, reject) => {
       Office.context.mailbox.item.body.setSelectedDataAsync(
-        signatureHtml,
+        signatureWithSpace,
         { coercionType: Office.CoercionType.Html },
         (result) => {
           if (result.status === Office.AsyncResultStatus.Succeeded) {
@@ -896,10 +902,10 @@ async function generateSignatureHtml(data) {
   console.log("Company bg image:", data.company_bg_image);
   console.log("=== End Avatar Debug ===");
   return `
-    <table style="font-family: 'Roboto', sans-serif; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+    <table style="font-family: 'Roboto', sans-serif; font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
-        <td style="padding: 0; text-align: center;">
-          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+        <td style="padding: 0; text-align: center; position: relative; overflow: hidden;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; object-position: center; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px; min-width: 320px;">
         </td>
       </tr>
       <tr>
@@ -908,30 +914,38 @@ async function generateSignatureHtml(data) {
             <tr>
               <!-- Profile Photo and QR Code at same level -->
               ${toggleData.picture == 1 ? `
-              <td style="width: 80px; text-align: left; vertical-align: top;">
-                <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : (data.company_bg_image && data.company_bg_image.trim() !== "" ? data.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 80px; height: 80px;">
+              <td style="width: 20px; text-align: left; vertical-align: center; horizontal-align: center;">
+                <img src="${data.profilepicture && data.profilepicture.trim() !== "" ? data.profilepicture : (data.company_bg_image && data.company_bg_image.trim() !== "" ? data.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 70px; height: 70px;">
               </td>` : `
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Roboto', sans-serif; font-style: normal;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 18px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Sans', sans-serif; font-style: normal;">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 16px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"}; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 16px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
               ${toggleData.qr_code && qrCodeDataURL ? `
               <td style="text-align: right; vertical-align: top;"> 
-                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 6px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
+                <div style="    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 12px;
+    display: inline-block;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    min-width: max-content;
+    width: auto;">
                   <a href="${qrUrl}" ><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px;"></a>
-                  <a href="${qrUrl}" style="text-decoration: none;"><div style="font-size: 9px; color: #6c757d; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Roboto', sans-serif;">Let's Connect</div></a>
+                  <a href="${qrUrl}" style="text-decoration: none;"><div style="font-size: 8px; color:${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: 'Roboto', sans-serif; font-style: normal;">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
@@ -940,16 +954,16 @@ async function generateSignatureHtml(data) {
               <!-- Name and Title when avatar is present - positioned below avatar -->
               <td colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Roboto', sans-serif;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Roboto', sans-serif; font-style: normal;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 16px; color: ${primaryColor}; font-family: 'Sans', sans-serif;">
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Sans', sans-serif; font-style: normal;">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"};">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"}; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif;"><b style="margin: 0; font-size: 14px; ">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>
             </tr>` : ''}
@@ -959,8 +973,8 @@ async function generateSignatureHtml(data) {
           ${contactLines.length > 0 ? `
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 12px; padding-left: 10px; line-height: 1.4; font-family: 'Roboto', sans-serif;">   
-                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: 'Roboto', sans-serif;">${line}</div>`).join('')}
+              <td style="font-size: 11px; padding-left: 10px; line-height: 1.4; font-family: 'Roboto', sans-serif; font-style: normal;">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: 'Roboto', sans-serif; font-style: normal;">${line}</div>`).join('')}
               </td>
             </tr>
           </table>` : ''}
@@ -980,10 +994,174 @@ async function generateSignatureHtml(data) {
     
     <!-- Footer Text (conditional) - moved outside main signature table -->
     ${data.parameters?.text_data?.description ? `
-    <p style="font-size: 12px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: 'Roboto', sans-serif;">
+    <p style="font-size: 110x; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: 'Roboto', sans-serif; font-style: normal;">
       ${data.parameters.text_data.description}
     </p>` : ''}
   `;
+}
+
+/**
+ * Download signature as standalone HTML file
+ */
+async function downloadSignatureAsHTML() {
+  if (!window.signatureData) {
+    showError('No signature data available. Please wait for data to load.');
+    return;
+  }
+  
+  // Prevent multiple downloads by disabling the button
+  const downloadBtn = document.getElementById("download-signature-btn");
+  if (downloadBtn.disabled) {
+    return; // Already processing
+  }
+  
+  try {
+    // Disable button and show loading state
+    downloadBtn.disabled = true;
+    downloadBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-spinner fa-spin me-1"></i>Generating...</span>';
+    
+    // Generate the signature HTML
+    const signatureHtml = await generateSignatureHtml(window.signatureData);
+    
+    // Create complete HTML document with embedded resources
+    const completeHtml = await generateCompleteHTMLDocument(signatureHtml, window.signatureData);
+    
+    // Create blob and download
+    const blob = new Blob([completeHtml], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    
+    // Create download link
+    const downloadLink = document.createElement('a');
+    downloadLink.href = url;
+    downloadLink.download = `signature_${window.signatureData.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.html`;
+    
+    // Trigger download
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    
+    // Clean up
+    URL.revokeObjectURL(url);
+    
+    showSuccess('Signature HTML file downloaded successfully!');
+    
+  } catch (error) {
+    console.error('Error downloading signature:', error);
+    showError('Failed to download signature. Please try again.');
+  } finally {
+    // Re-enable button and restore original text
+    downloadBtn.disabled = false;
+    downloadBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-download me-1"></i>Download HTML</span>';
+  }
+}
+
+/**
+ * Generate complete HTML document with embedded resources
+ */
+async function generateCompleteHTMLDocument(signatureHtml, data) {
+  // Get all the fonts and CSS needed
+  const robotoFontCSS = `
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  `;
+  
+  // Basic CSS for proper rendering
+  const baseCSS = `
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Roboto', 'Inter', sans-serif;
+      line-height: 1.4;
+      color: #333;
+      background-color: #f5f5f5;
+      padding: 20px;
+    }
+    .signature-container {
+      max-width: 400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .header-info {
+      background: #f8f9fa;
+      padding: 15px;
+      border-bottom: 1px solid #e9ecef;
+      text-align: center;
+    }
+    .header-info h2 {
+      color: #495057;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+    .header-info p {
+      color: #6c757d;
+      font-size: 14px;
+    }
+    .signature-wrapper {
+      background: white;
+    }
+  `;
+  
+  // Generate user info for header
+  const userName = data.name || 'User';
+  const userNameAr = data.name_ar || '';
+  const company = data.company || 'Company';
+  
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${userName} - Email Signature</title>
+    <style>
+        ${robotoFontCSS}
+        ${baseCSS}
+    </style>
+</head>
+<body>
+    <br><br><br><br><br><br>
+    <div class="signature-container">
+        <div class="signature-wrapper">
+            ${signatureHtml}
+        </div>
+    </div>
+    
+    <script>
+        // Add click handlers for links
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle social media links
+            const socialLinks = document.querySelectorAll('a[href^="http"]');
+            socialLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.open(this.href, '_blank');
+                });
+            });
+            
+            // Handle email links
+            const emailLinks = document.querySelectorAll('a[href^="mailto:"]');
+            emailLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    // Allow default email behavior
+                    console.log('Opening email client for:', this.href);
+                });
+            });
+            
+            console.log('Email signature loaded successfully!');
+            console.log('Signature contains:', {
+                socialLinks: socialLinks.length,
+                emailLinks: emailLinks.length,
+                qrCodes: document.querySelectorAll('img[alt="QR Code"]').length
+            });
+        });
+    </script>
+</body>
+</html>`;
 }
 
 /**
