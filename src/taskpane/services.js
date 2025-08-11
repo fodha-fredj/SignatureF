@@ -44,8 +44,8 @@ try {
 async function getProfileID() {
   try {
     const formData = new FormData();
-    formData.append('email', this.getEmail());
-    
+    formData.append('email', await this.getEmail());
+
     const response = await fetch('https://rabt.digital/wp-json/wp_email/v1/get_name/', {
       method: 'POST',
       headers: {
@@ -56,7 +56,6 @@ async function getProfileID() {
     
     if (response.ok) {
       const jsonResponse = await response.json();
-      
       if (jsonResponse.status === 'success' && jsonResponse.data && jsonResponse.data.profile_link) {
         return jsonResponse.data.profile_link;
       } else {
