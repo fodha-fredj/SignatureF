@@ -49,8 +49,7 @@ async function loadSignatureData() {
     hideSignatureCard();
     
     // Step 1: POST request to get profile ID 
-    // const profile_link = await getProfileID();
-    const profile_link = "OEFtU1lpM0NzVUdvamRETzAzRFJsUT09";
+    const profile_link = await getProfileID();
     if (!profile_link) {
       throw new Error('Failed to get profile ID - check your account on Rabt Web Site');
     }
