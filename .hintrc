@@ -18,7 +18,8 @@
           "flex-direction"
         ]
       }
-    ]
+    ],
+    "meta-viewport": "off"
   },
   "browserslist": [
     "defaults",
