@@ -12,39 +12,101 @@ function onNewAppointmentComposeHandler(event) {
 }
 
 async function insertSignatureOnCompose(event) {
+  let loadingInserted = false;
+  
   try {
-    // Check if signature data is available
-    const signatureData = await getSignatureData();
+    // Insert loading text first
+    const loadingText = '<p style="color: #666; font-style: italic; font-size: 12px;">Loading signature...</p>';
     
-    if (signatureData) {
-      console.log('Signature data found, inserting into email body...');
-      
-      // Generate the signature HTML
-      const signatureHtml = await generateSignatureHtmlForLaunchEvent(signatureData);
-      
-      if (signatureHtml) {
-        // Insert signature at the end of the email body
-        Office.context.mailbox.item.body.setSelectedDataAsync(
-          signatureHtml,
-          { coercionType: Office.CoercionType.Html },
-          (result) => {
-            if (result.status === Office.AsyncResultStatus.Succeeded) {
-              console.log('Signature inserted successfully on compose');
+    // Insert loading text at the end of the email body
+    Office.context.mailbox.item.body.setSelectedDataAsync(
+      loadingText,
+      { coercionType: Office.CoercionType.Html },
+      async (loadingResult) => {
+        if (loadingResult.status === Office.AsyncResultStatus.Succeeded) {
+          loadingInserted = true;
+          console.log('Loading text inserted');
+          
+          try {
+            // Check if signature data is available
+            const signatureData = await getSignatureData();
+            
+            if (signatureData) {
+              console.log('Signature data found, generating signature...');
+              
+              // Generate the signature HTML
+              const signatureHtml = await generateSignatureHtmlForLaunchEvent(signatureData);
+              
+              if (signatureHtml) {
+                console.log('Signature HTML generated, replacing loading text with signature');
+                // First clear the loading text, then insert signature
+                Office.context.mailbox.item.body.setSelectedDataAsync(
+                  '',
+                  { coercionType: Office.CoercionType.Html },
+                  (clearResult) => {
+                    if (clearResult.status === Office.AsyncResultStatus.Succeeded) {
+                      // Now insert the signature
+                      Office.context.mailbox.item.body.setSelectedDataAsync(
+                        signatureHtml,
+                        { coercionType: Office.CoercionType.Html },
+                        (insertResult) => {
+                          if (insertResult.status === Office.AsyncResultStatus.Succeeded) {
+                            console.log('Signature inserted successfully on compose');
+                          } else {
+                            console.error('Failed to insert signature:', insertResult.error.message);
+                          }
+                          event.completed();
+                        }
+                      );
+                    } else {
+                      console.error('Failed to clear loading text:', clearResult.error.message);
+                      event.completed();
+                    }
+                  }
+                );
+              } else {
+                console.log('No signature HTML generated, removing loading text');
+                // Remove loading text if no signature generated
+                Office.context.mailbox.item.body.setSelectedDataAsync(
+                  '',
+                  { coercionType: Office.CoercionType.Html },
+                  () => {
+                    event.completed();
+                  }
+                );
+              }
             } else {
-              console.error('Failed to insert signature:', result.error.message);
+              console.log('No signature data available, removing loading text');
+              // Remove loading text if no signature data
+              Office.context.mailbox.item.body.setSelectedDataAsync(
+                '',
+                { coercionType: Office.CoercionType.Html },
+                () => {
+                  event.completed();
+                }
+              );
             }
-            // Always call completed to signal processing is done
-            event.completed();
+          } catch (error) {
+            console.error('Error while processing signature:', error);
+            // Remove loading text on error
+            if (loadingInserted) {
+              Office.context.mailbox.item.body.setSelectedDataAsync(
+                '',
+                { coercionType: Office.CoercionType.Html },
+                () => {
+                  event.completed();
+                }
+              );
+            } else {
+              event.completed();
+            }
           }
-        );
-      } else {
-        console.log('No signature HTML generated');
-        event.completed();
+        } else {
+          console.error('Failed to insert loading text:', loadingResult.error.message);
+          event.completed();
+        }
       }
-    } else {
-      console.log('No signature data available, skipping signature insertion');
-      event.completed();
-    }
+    );
   } catch (error) {
     console.error('Error in insertSignatureOnCompose:', error);
     event.completed();
@@ -54,7 +116,7 @@ async function insertSignatureOnCompose(event) {
 async function getSignatureData() {
   try {
     // Use the same profile link as in taskpane.js
-    const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+    const profile_link = await getProfileID();
     
     if (!profile_link) {
       return null;
@@ -165,10 +227,10 @@ async function generateSignatureHtmlForLaunchEvent(data) {
     
     // Return the same signature HTML structure as in taskpane.js with proper fonts
     return `<br><br><br><br><br>
-    <table style="font-family: Arial, Helvetica, sans-serif; font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+    <table style="font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center; position: relative; overflow: hidden;">
-          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; object-position: center; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px; min-width: 320px;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-position: center; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px; min-width: 320px;">
         </td>
       </tr>
       <tr>
@@ -183,16 +245,16 @@ async function generateSignatureHtmlForLaunchEvent(data) {
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal; direction: rtl;">
+                  ${toggleData.name_ar ? `<p sstyle="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Sans', sans-serif; font-style: normal;">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal;">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: Arial, Helvetica, sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: Arial, Helvetica, sans-serif; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
@@ -200,7 +262,7 @@ async function generateSignatureHtmlForLaunchEvent(data) {
               <td style="text-align: right; vertical-align: top;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
                   <a href="https://rabt.digital/profile/?id=${data.profile_link}"><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px; display: block;"></a>
-                  <a href="https://rabt.digital/profile/?id=${data.profile_link}" style="text-decoration: none;"><div style="font-size: 8px; color: ${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: Arial, Helvetica, sans-serif; font-style: normal;">Let's Connect</div></a>
+                  <a href="https://rabt.digital/profile/?id=${data.profile_link}" style="text-decoration: none;"><div style="font-size: 8px; color: ${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: roboto; font-style: normal;">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
@@ -209,16 +271,16 @@ async function generateSignatureHtmlForLaunchEvent(data) {
               <!-- Name and Title when avatar is present - positioned below avatar -->
               <td colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
-                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
                     ${data.name}
                   </p>` : ''}
-                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal; direction: rtl;">
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: sans; font-style: normal; ">
                     ${data.name_ar}
                   </p>` : ''}
-                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal;">
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: Arial, Helvetica, sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: Arial, Helvetica, sans-serif; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>
             </tr>` : ''}
@@ -228,8 +290,8 @@ async function generateSignatureHtmlForLaunchEvent(data) {
           ${contactLines.length > 0 ? `
           <table style="width: 100%; margin-top: 10px;">
             <tr>
-              <td style="font-size: 11px; padding-left: 10px; line-height: 1.4; font-family: Arial, Helvetica, sans-serif; font-style: normal;">   
-                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: Arial, Helvetica, sans-serif; font-style: normal;">${line}</div>`).join('')}
+              <td style="font-size: 11px; padding-left: 10px; line-height: 1.4; font-family: roboto; font-style: normal;">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: roboto; font-style: normal;">${line}</div>`).join('')}
               </td>
             </tr>
           </table>` : ''}
@@ -249,7 +311,7 @@ async function generateSignatureHtmlForLaunchEvent(data) {
     
     <!-- Footer Text (conditional) - moved outside main signature table -->
     ${data.parameters?.text_data?.description ? `
-    <p style="font-size: 11px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: Arial, Helvetica, sans-serif; font-style: normal;">
+    <p style="font-size: 11px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: roboto; font-style: normal;">
       ${data.parameters.text_data.description}
     </p>` : ''}`;
   } catch (error) {
@@ -329,12 +391,12 @@ function buildContactItems(data, toggleData, contactBase64, showDefaults = false
   if (toggleData.extension || showDefaults) {
     const phoneValue = data.phone && data.phone !== "N/A" ? data.phone : (showDefaults ? "+1 (555) 123-4567" : null);
     const extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "123" : null);
-    if (phoneValue && extensionValue) {
+    if (extensionValue) {
       contactItems.push({
         icon: contactBase64.phoneExt,
         alt: "Phone Extension",
-        text: `${phoneValue} ext. ${extensionValue}`,
-        link: `tel:${phoneValue},${extensionValue}`
+        text: `${extensionValue}`,
+        link: `tel:${extensionValue}`
       });
     }
   }
@@ -380,11 +442,11 @@ function buildContactLines(contactItems) {
     const item2 = contactItems[i + 1];
     
     let lineHtml = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 12px; height: 12px; margin-right: 6px; vertical-align: middle;">
-     <a href="${item1.link}" style="color: inherit; text-decoration: none;">${item1.text}</a>`;
+     <a href="${item1.link}" style="color: #555; text-decoration: none; font-family: 'Roboto';">${item1.text}</a>`;
     
     if (item2) {
       lineHtml += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 12px; height: 12px; margin-right: 6px; vertical-align: middle;">
-     <a href="${item2.link}" style="color: inherit; text-decoration: none;">${item2.text}</a>`;
+     <a href="${item2.link}" style="color: #555; text-decoration: none; font-family: 'Roboto';">${item2.text}</a>`;
     }
     
     lines.push(lineHtml);
