@@ -30,10 +30,11 @@ Office.onReady((info) => {
     
     // Remove existing event listeners
     insertBtn.removeEventListener("click", insertSignature);
+    insertBtn.removeEventListener("click", toggleSignatureActivation);
     if (downloadBtn) downloadBtn.removeEventListener("click", downloadSignatureAsHTML);
     
     // Add event listeners
-    insertBtn.addEventListener("click", insertSignature);
+    insertBtn.addEventListener("click", toggleSignatureActivation);
     if (downloadBtn) downloadBtn.addEventListener("click", downloadSignatureAsHTML);
   }
 });
@@ -75,6 +76,10 @@ async function loadSignatureData() {
     console.log(`Parameters: ${JSON.stringify(parameters)}`);
 
     await populateSignatureCard(profile_link, userData, parameters);
+    
+    // Step 4: Check signature activation status and update button
+    await updateActivationButton(userData.email);
+    
     showSignatureCard();
     
   } catch (error) {
@@ -1221,4 +1226,97 @@ async function showSignaturePreview() {
  */
 function hideSignaturePreview() {
   document.getElementById("signature-preview").classList.add("d-none");
+}
+
+/**
+ * Update the activation button based on current signature status
+ */
+async function updateActivationButton(email) {
+  const insertBtn = document.getElementById("insert-signature-btn");
+  if (!insertBtn) return;
+  
+  try {
+    insertBtn.disabled = true;
+    insertBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-spinner fa-spin me-1"></i>Checking...</span>';
+    
+    const isActivated = await checkSignatureActivation(email);
+    
+    if (isActivated) {
+      insertBtn.className = "ms-Button signature-btn me-2";
+      insertBtn.style.backgroundColor = "#dc3545";
+      insertBtn.style.borderColor = "#dc3545";
+      insertBtn.style.color = "white";
+      insertBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-times me-1"></i>Deactivate Signature</span>';
+    } else {
+      insertBtn.className = "ms-Button signature-btn me-2";
+      insertBtn.style.backgroundColor = "#28a745";
+      insertBtn.style.borderColor = "#28a745";
+      insertBtn.style.color = "white";
+      insertBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-check me-1"></i>Activate Signature</span>';
+    }
+    
+    insertBtn.dataset.activated = isActivated;
+    insertBtn.dataset.email = email;
+    insertBtn.disabled = false;
+    
+  } catch (error) {
+    console.error('Error updating activation button:', error);
+
+    insertBtn.className = "ms-Button ms-Button--primary signature-btn me-2";
+    insertBtn.style.backgroundColor = "";
+    insertBtn.style.borderColor = "";
+    insertBtn.style.color = "";
+    insertBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-exclamation-triangle me-1"></i>Check Failed</span>';
+    insertBtn.disabled = false;
+  }
+}
+
+/**
+ * Toggle signature activation status
+ */
+async function toggleSignatureActivation() {
+  const insertBtn = document.getElementById("insert-signature-btn");
+  if (!insertBtn || insertBtn.disabled) return;
+  
+  try {
+    // Get current state from button data
+    const currentActivated = insertBtn.dataset.activated === 'true';
+    const email = insertBtn.dataset.email;
+    
+    if (!email) {
+      showError('User email not available. Please reload the add-in.');
+      return;
+    }
+    
+    // Show loading state
+    insertBtn.disabled = true;
+    insertBtn.innerHTML = '<span class="ms-Button-label"><i class="fas fa-spinner fa-spin me-1"></i>Updating...</span>';
+    
+    // Toggle the activation status
+    const newValue = !currentActivated;
+    const result = await updateSignatureActivation(email, newValue);
+    
+    if (result.success) {
+      // Update button state
+      await updateActivationButton(email);
+      
+      // Show success message
+      const action = newValue ? 'activated' : 'deactivated';
+      showSuccess(`Signature ${action} successfully!`);
+    } else {
+      // Show error and reset button
+      showError(`Failed to update signature: ${result.message}`);
+      await updateActivationButton(email);
+    }
+    
+  } catch (error) {
+    console.error('Error toggling signature activation:', error);
+    showError('Failed to update signature activation. Please try again.');
+    
+    // Try to reset button state
+    const email = insertBtn.dataset.email;
+    if (email) {
+      await updateActivationButton(email);
+    }
+  }
 }

@@ -233,3 +233,110 @@ async function getSocialIconsBase64() {
   
   return base64Icons;
 }
+
+/**
+ * Check if signature is activated for a user
+ */
+async function checkSignatureActivation(email) {
+  try {
+    const response = await fetch(`https://rabt.digital/wp-json/rabt/v1/signature-activated?email=${email}`, {
+      method: 'GET',
+      headers: {
+        'X-Rabt-Key': '15SRFdkAj8YrzzIxHBUdKEiQYUN35J21fuo3msYT43ZbK4bZ2_3aqlWemu-FwA5Q-oFkAdnuudM2ODvksbuVdg',
+        'Cookie': 'lslb_backend=802e0484'
+      }
+    });
+    
+    if (response.ok) {
+      const jsonResponse = await response.json();
+      if (jsonResponse.success) {
+        return jsonResponse.signatureActivated;
+      } else {
+        console.error('API returned success: false for signature activation check');
+        return false;
+      }
+    } else {
+      console.error(`GET signature activation failed: ${response.status}`);
+      return false;
+    }
+  } catch (error) {
+    console.error('Error checking signature activation:', error);
+    return false;
+  }
+}
+
+/**
+ * Update signature activation status for a user
+ */
+async function updateSignatureActivation(email, value) {
+  try {
+    const response = await fetch('https://rabt.digital/wp-json/rabt/v1/signature-activated', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Rabt-Key': '15SRFdkAj8YrzzIxHBUdKEiQYUN35J21fuo3msYT43ZbK4bZ2_3aqlWemu-FwA5Q-oFkAdnuudM2ODvksbuVdg'
+      },
+      body: JSON.stringify({
+        email: email,
+        value: value
+      })
+    });
+    
+    if (response.ok) {
+      const jsonResponse = await response.json();
+      if (jsonResponse.success) {
+        return {
+          success: true,
+          message: jsonResponse.message
+        };
+      } else {
+        console.error('API returned success: false for signature activation update');
+        return {
+          success: false,
+          message: 'Failed to update signature activation'
+        };
+      }
+    } else {
+      console.error(`POST signature activation failed: ${response.status}`);
+      return {
+        success: false,
+        message: `Request failed with status: ${response.status}`
+      };
+    }
+  } catch (error) {
+    console.error('Error updating signature activation:', error);
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+// Export functions for use in other modules
+if (typeof module !== 'undefined' && module.exports) {
+  // Node.js environment
+  module.exports = {
+    getEmail,
+    getProfileID,
+    getUserData,
+    getUserParameters,
+    getImageAsBase64,
+    getContactIconsBase64,
+    getSocialIconsBase64,
+    checkSignatureActivation,
+    updateSignatureActivation
+  };
+} else if (typeof window !== 'undefined') {
+  // Browser environment - attach to window object
+  window.Services = {
+    getEmail,
+    getProfileID,
+    getUserData,
+    getUserParameters,
+    getImageAsBase64,
+    getContactIconsBase64,
+    getSocialIconsBase64,
+    checkSignatureActivation,
+    updateSignatureActivation
+  };
+}

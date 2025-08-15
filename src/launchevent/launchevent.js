@@ -3,12 +3,47 @@
 * See LICENSE in the project root for license information.
 */
 
-function onNewMessageComposeHandler(event) {
-  insertSignatureOnCompose(event);
+const { is } = require("core-js/core/object");
+
+async function onNewMessageComposeHandler(event) {
+  // Check current activation status
+  const profile_link = await getProfileID();
+  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+
+    if (!profile_link) {
+      return null;
+    }
+
+    // Get user data
+    const userData = await getUserData(profile_link);
+    
+    if (!userData) {
+      return null;
+    }
+  const isActivated = await checkSignatureActivation(userData.email);
+  console.log('from launch user data', isActivated);
+  if(isActivated) {
+    insertSignatureOnCompose(event);
+  }
 }
 
-function onNewAppointmentComposeHandler(event) {
-  insertSignatureOnCompose(event);
+async function onNewAppointmentComposeHandler(event) {
+  // Check current activation status
+  const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+
+  if (!profile_link) {
+    return null;
+  }
+
+  // Get user data
+  const userData = await getUserData(profile_link);
+  if (!userData) {
+    return null;
+  }
+  const isActivated = await checkSignatureActivation(userData.email);
+  if (isActivated) {
+    insertSignatureOnCompose(event);
+  }
 }
 
 async function insertSignatureOnCompose(event) {
@@ -117,7 +152,8 @@ async function getSignatureData() {
   try {
     // Use the same profile link as in taskpane.js
     const profile_link = await getProfileID();
-    
+    // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+
     if (!profile_link) {
       return null;
     }
