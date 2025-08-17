@@ -22,14 +22,15 @@ async function onNewMessageComposeHandler(event) {
     }
   const isActivated = await checkSignatureActivation(userData.email);
   console.log('from launch user data', isActivated);
-  if(isActivated) {
-    insertSignatureOnCompose(event);
-  }
+  // if(isActivated) {
+  //   insertSignatureOnCompose(event);
+  // }
 }
 
 async function onNewAppointmentComposeHandler(event) {
   // Check current activation status
-  const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+  const profile_link = await getProfileID();
 
   if (!profile_link) {
     return null;
@@ -41,9 +42,9 @@ async function onNewAppointmentComposeHandler(event) {
     return null;
   }
   const isActivated = await checkSignatureActivation(userData.email);
-  if (isActivated) {
-    insertSignatureOnCompose(event);
-  }
+  // if (isActivated) {
+  //   insertSignatureOnCompose(event);
+  // }
 }
 
 async function insertSignatureOnCompose(event) {
