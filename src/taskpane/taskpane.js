@@ -648,7 +648,7 @@ async function insertSignature(profile_link) {
   } finally {
     // Re-enable button and restore original text
     insertBtn.disabled = false;
-    insertBtn.innerHTML = '<i class="fas fa-plus me-2"></i>Insert Signature';
+    insertBtn.innerHTML = '<i class="fas fa-plus me-2"></i>Deactivate Signature';
   }
 }
 
@@ -1303,6 +1303,11 @@ async function toggleSignatureActivation() {
       // Show success message
       const action = newValue ? 'activated' : 'deactivated';
       showSuccess(`Signature ${action} successfully!`);
+      
+      // Insert signature into email if just activated
+      if (newValue) {
+        await insertSignature(window.signatureData.profile_link);
+      }
     } else {
       // Show error and reset button
       showError(`Failed to update signature: ${result.message}`);
