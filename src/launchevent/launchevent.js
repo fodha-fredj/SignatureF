@@ -44,8 +44,8 @@ async function onNewMessageComposeHandler(event) {
   testRoamingSettings();
   
   // Check current activation status
-  //const profile_link = await getProfileID();
-  const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+  const profile_link = await getProfileID();
+  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
   console.log('📧 Profile Link:', profile_link);
 
   if (!profile_link) {

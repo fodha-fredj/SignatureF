@@ -339,4 +339,15 @@ if (typeof module !== 'undefined' && module.exports) {
     checkSignatureActivation,
     updateSignatureActivation
   };
+  
+  // Also make functions available globally for launch events
+  window.getEmail = getEmail;
+  window.getProfileID = getProfileID;
+  window.getUserData = getUserData;
+  window.getUserParameters = getUserParameters;
+  window.getImageAsBase64 = getImageAsBase64;
+  window.getContactIconsBase64 = getContactIconsBase64;
+  window.getSocialIconsBase64 = getSocialIconsBase64;
+  window.checkSignatureActivation = checkSignatureActivation;
+  window.updateSignatureActivation = updateSignatureActivation;
 }
