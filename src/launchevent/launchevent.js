@@ -1,87 +1,22 @@
 
 const { is } = require("core-js/core/object");
 
-async function onNewMessageComposeHandler(event) {
-  const handlerStartTime = performance.now();
-  console.log('🚀 NEW MESSAGE COMPOSE EVENT TRIGGERED');
-  console.log('⏱️ HANDLER START TIME:', new Date().toISOString());
-  
-  // Step A: Get Profile ID
-  const stepAStart = performance.now();
-  console.log('📋 STEP A: Getting profile ID...');
-  
-  const profile_link = await getProfileID();
-  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
-  
-  const stepATime = performance.now() - stepAStart;
-  console.log(`⏱️ STEP A COMPLETED: getProfileID in ${stepATime.toFixed(2)}ms`);
-  console.log('📧 Profile Link:', profile_link);
+async function onNewMessageComposeHandler(event) { 
+  const startInsertions = performance.now(); 
+  console.log("START INSERTION")
+  const userEmail = await getEmail();
+  const isActivated = await checkSignatureActivation(userEmail);
 
-  if (!profile_link) {
-    const totalHandlerTime = performance.now() - handlerStartTime;
-    console.log('\n================= 📊 HANDLER FAILED - NO PROFILE =================');
-    console.log(`⏱️ STEP A (Get Profile ID): ${stepATime.toFixed(2)}ms - FAILED HERE`);
-    console.log('─────────────────────────────────────────────────────────────────');
-    console.log(`❌ TOTAL HANDLER TIME: ${totalHandlerTime.toFixed(2)}ms`);
-    console.log('==================================================================\n');
-    console.log('❌ No profile link found, aborting');
-    event.completed();
-    return;
-  }
-
-  // Step B: Get User Data
-  const stepBStart = performance.now();
-  console.log('� STEP B: Fetching user data...');
-  
-  const userData = await getUserData(profile_link);
-  
-  const stepBTime = performance.now() - stepBStart;
-  console.log(`⏱️ STEP B COMPLETED: getUserData in ${stepBTime.toFixed(2)}ms`);
-  console.log('📊 User data received:', userData);
-  
-  if (!userData) {
-    const totalHandlerTime = performance.now() - handlerStartTime;
-    console.log('\n================= 📊 HANDLER FAILED - NO USER DATA ================');
-    console.log(`⏱️ STEP A (Get Profile ID): ${stepATime.toFixed(2)}ms`);
-    console.log(`⏱️ STEP B (Get User Data): ${stepBTime.toFixed(2)}ms - FAILED HERE`);
-    console.log('──────────────────────────────────────────────────────────────────');
-    console.log(`❌ TOTAL HANDLER TIME: ${totalHandlerTime.toFixed(2)}ms`);
-    console.log('===================================================================\n');
-    console.log('❌ No user data found, aborting');
-    event.completed();
-    return;
-  }
-  
-  // Step C: Check Signature Activation
-  const stepCStart = performance.now();
-  console.log('� STEP C: Checking signature activation...');
-  console.log('�🔍 Checking signature activation for email:', userData.email);
-  
-  const isActivated = await checkSignatureActivation(userData.email);
-  
-  const stepCTime = performance.now() - stepCStart;
-  console.log(`⏱️ STEP C COMPLETED: checkSignatureActivation in ${stepCTime.toFixed(2)}ms`);
-  console.log('✅ Signature activation status:', isActivated);
-  
-  const totalHandlerTime = performance.now() - handlerStartTime;
-  
-  // Final Handler Summary
-  console.log('\n================= 📊 HANDLER TIMING SUMMARY ==================');
-  console.log(`⏱️ STEP A (Get Profile ID): ${stepATime.toFixed(2)}ms`);
-  console.log(`⏱️ STEP B (Get User Data): ${stepBTime.toFixed(2)}ms`);
-  console.log(`⏱️ STEP C (Check Activation): ${stepCTime.toFixed(2)}ms`);
-  console.log('─────────────────────────────────────────────────────────────────');
-  console.log(`🏁 TOTAL HANDLER TIME: ${totalHandlerTime.toFixed(2)}ms`);
-  console.log('================================================================\n');
-  
   if (isActivated) {
     console.log('✅ Signature is activated, proceeding to insert signature');
     console.log('🔄 Handing over to insertSignatureOnCompose...');
-    insertSignatureOnCompose(event);
+    await insertSignatureOnCompose(event);
   } else {
     console.log('⚠️ Signature is NOT activated, skipping insertion');
     event.completed();
   }
+  const totalTime = performance.now() - startInsertions;
+  console.log(`TOTAL INSERTION TIME: ${totalTime.toFixed(2)}ms`);
 }
 
 async function insertSignatureOnCompose(event) {
@@ -97,7 +32,7 @@ async function insertSignatureOnCompose(event) {
   try {
     // Step 1: Get signature data from API
     const step1Start = performance.now();
-    console.log('📋 STEP 1: Getting signature data from API...');
+    console.log('📋 STEP 1: Getting signature data...');
     
     const signatureData = await getSignatureData();
     
@@ -204,6 +139,29 @@ async function getSignatureData() {
   console.log('📋 API BREAKDOWN: Starting getSignatureData...');
   
   try {
+    // Step 0: Check cache first
+    const step0Start = performance.now();
+    console.log('💾 STEP 0: Checking signature cache...');
+    
+    // Get user email to check cache
+    const userEmail = await getEmail();
+    const step0Time = performance.now() - step0Start;
+    
+    if (userEmail) {
+      const cachedSignature = await getCachedSignature(userEmail);
+      console.log("Cached signature:", cachedSignature);
+      if (cachedSignature) {
+        const totalFunctionTime = performance.now() - functionStart;
+        console.log(`✅ STEP 0 COMPLETED: Found cached signature in ${step0Time.toFixed(2)}ms`);
+        console.log(`⚡ CACHE HIT! Total time saved: ${totalFunctionTime.toFixed(2)}ms`);
+        console.log(`📅 Cache timestamp: ${new Date(cachedSignature.timestamp).toISOString()}`);
+        
+        return cachedSignature.signatureData;
+      }
+    }
+    
+    console.log(`📝 STEP 0 COMPLETED: No cache found, proceeding with API calls (${step0Time.toFixed(2)}ms)`);
+    
     // Step 1.1: Get Profile ID
     const step11Start = performance.now();
     console.log('📋 STEP 1.1: Getting profile ID...');
@@ -736,6 +694,114 @@ async function getSocialIconsBase64() {
   }
   
   return base64Icons;
+}
+
+// Get user email from Office context
+async function getEmail() {
+  try {
+    // Primary method: Direct access to user profile (most reliable in launch events)
+    if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+      const email = Office.context.mailbox.userProfile.emailAddress;
+      console.log('Current user email (direct access):', email);
+      return email;
+    }
+
+    // Fallback method: Try to get user identity token (may fail in launch events)
+    console.log('Trying fallback method: getUserIdentityTokenAsync...');
+    
+    return new Promise((resolve, reject) => {
+      Office.context.mailbox.getUserIdentityTokenAsync((result) => {
+        if (result.status === Office.AsyncResultStatus.Succeeded) {
+          try {
+            // Extract email from the token
+            const token = result.value;
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => 
+              '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+            ).join(''));
+            
+            const payload = JSON.parse(jsonPayload);
+            resolve(payload.smtp || payload.preferred_username || payload.email);
+          } catch (error) {
+            console.error('Error parsing user token:', error);
+            resolve(null);
+          }
+        } else {
+          console.error('Failed to get user identity token:', result.error);
+          console.log('This is normal in launch events - continuing without token');
+          resolve(null);
+        }
+      });
+    });
+    
+  } catch (error) {
+    console.error('Error fetching user email:', error);
+    return null;
+  }
+}
+
+// Get user profile ID from Office context
+async function getProfileID() {
+  try {
+    const formData = new FormData();
+    formData.append('email', await getEmail());
+
+    const response = await fetch('https://rabt.digital/wp-json/wp_email/v1/get_name/', {
+      method: 'POST',
+      headers: {
+        'Cookie': 'lslb_backend=802e0484'
+      },
+      body: formData
+    });
+    
+    if (response.ok) {
+      const jsonResponse = await response.json();
+      if (jsonResponse.status === 'success' && jsonResponse.data && jsonResponse.data.profile_link) {
+        return jsonResponse.data.profile_link;
+      } else {
+        console.error('Invalid response structure:', jsonResponse);
+        return null;
+      }
+    } else {
+      console.error(`POST request failed: ${response.status}`);
+      return null;
+    }
+  } catch (error) {
+    console.error('Error fetching profile ID:', error);
+    return null;
+  }
+}
+
+// Cache signature functions using localStorage
+async function getCachedSignature(email) {
+  try {
+    const cacheKey = `rabt_signature_cache_${email}`;
+    const cached = localStorage.getItem(cacheKey);
+    
+    if (!cached) {
+      console.log(`📭 No cache found for ${email}`);
+      return null;
+    }
+    
+    const cacheData = JSON.parse(cached);
+    const now = new Date().getTime();
+    const cacheAge = now - cacheData.timestamp;
+    
+    // Cache expires after 24 hours (24 * 60 * 60 * 1000 = 86400000 ms)
+    if (cacheAge < 86400000) {
+      console.log(`✅ Found valid cache for ${email}, age: ${Math.round(cacheAge/1000/60)} minutes`);
+      return cacheData;
+    } else {
+      console.log(`⏰ Cache expired for ${email}, age: ${Math.round(cacheAge/1000/60/60)} hours`);
+      // Remove expired cache
+      localStorage.removeItem(cacheKey);
+      return null;
+    }
+  } catch (error) {
+    console.error('Error getting cached signature:', error);
+    return null;
+  }
 }
 
 // IMPORTANT: To ensure your add-in is supported in Outlook, remember to map the event handler name specified in the manifest to its JavaScript counterpart.

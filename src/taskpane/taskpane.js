@@ -1304,9 +1304,39 @@ async function toggleSignatureActivation() {
       const action = newValue ? 'activated' : 'deactivated';
       showSuccess(`Signature ${action} successfully!`);
       
-      // Insert signature into email if just activated
+      // Handle caching based on activation state
       if (newValue) {
-        await insertSignature(window.signatureData.profile_link);
+        // Signature activated - save to cache and insert
+        try {
+          if (window.signatureData) {
+            // Generate signature HTML
+            const signatureHtml = await generateSignatureHtml(window.signatureData);
+            
+            // Save to cache
+            const cacheResult = await saveSignatureCache(email, window.signatureData, signatureHtml);
+            if (cacheResult) {
+              console.log('✅ Signature cached successfully');
+            } else {
+              console.log('⚠️ Failed to cache signature, but proceeding with insertion');
+            }
+          }
+          
+          // Insert signature
+          await insertSignature(window.signatureData.profile_link);
+        } catch (cacheError) {
+          console.error('Error during caching:', cacheError);
+          // Still insert signature even if caching fails
+          await insertSignature(window.signatureData.profile_link);
+        }
+      } else {
+        // Signature deactivated - clear cache
+        try {
+          await clearSignatureCache(email);
+          console.log('🗑️ Signature cache cleared');
+        } catch (cacheError) {
+          console.error('Error clearing cache:', cacheError);
+          // Non-critical error, don't show to user
+        }
       }
     } else {
       // Show error and reset button

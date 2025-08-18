@@ -331,7 +331,10 @@ if (typeof module !== 'undefined' && module.exports) {
     getContactIconsBase64,
     getSocialIconsBase64,
     checkSignatureActivation,
-    updateSignatureActivation
+    updateSignatureActivation,
+    saveSignatureCache,
+    getCachedSignature,
+    clearSignatureCache
   };
 } else if (typeof window !== 'undefined') {
   // Browser environment - attach to window object
@@ -357,4 +360,80 @@ if (typeof module !== 'undefined' && module.exports) {
   window.getSocialIconsBase64 = getSocialIconsBase64;
   window.checkSignatureActivation = checkSignatureActivation;
   window.updateSignatureActivation = updateSignatureActivation;
+  window.saveSignatureCache = saveSignatureCache;
+  window.getCachedSignature = getCachedSignature;
+  window.clearSignatureCache = clearSignatureCache;
+}
+
+/**
+ * Save signature data to localStorage cache
+ */
+async function saveSignatureCache(email, signatureData, signatureHtml) {
+  try {
+    console.log(`💾 Saving signature cache for ${email}...`);
+    
+    const cacheData = {
+      signatureData: signatureData,
+      signatureHtml: signatureHtml,
+      timestamp: new Date().getTime(),
+      email: email
+    };
+    
+    const cacheKey = `rabt_signature_cache_${email}`;
+    localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+    
+    console.log(`✅ Signature cache saved for ${email}`);
+    return true;
+  } catch (error) {
+    console.error('Error saving signature cache:', error);
+    return false;
+  }
+}
+
+/**
+ * Get cached signature from localStorage
+ */
+async function getCachedSignature(email) {
+  try {
+    const cacheKey = `rabt_signature_cache_${email}`;
+    const cached = localStorage.getItem(cacheKey);
+    
+    if (!cached) {
+      console.log(`📭 No cache found for ${email}`);
+      return null;
+    }
+    
+    const cacheData = JSON.parse(cached);
+    const now = new Date().getTime();
+    const cacheAge = now - cacheData.timestamp;
+    
+    // Cache expires after 24 hours (24 * 60 * 60 * 1000 = 86400000 ms)
+    if (cacheAge < 86400000) {
+      console.log(`✅ Found valid cache for ${email}, age: ${Math.round(cacheAge/1000/60)} minutes`);
+      return cacheData;
+    } else {
+      console.log(`⏰ Cache expired for ${email}, age: ${Math.round(cacheAge/1000/60/60)} hours`);
+      // Remove expired cache
+      localStorage.removeItem(cacheKey);
+      return null;
+    }
+  } catch (error) {
+    console.error('Error getting cached signature:', error);
+    return null;
+  }
+}
+
+/**
+ * Clear signature cache from localStorage
+ */
+async function clearSignatureCache(email) {
+  try {
+    const cacheKey = `rabt_signature_cache_${email}`;
+    localStorage.removeItem(cacheKey);
+    console.log(`🗑️ Signature cache cleared for ${email}`);
+    return true;
+  } catch (error) {
+    console.error('Error clearing signature cache:', error);
+    return false;
+  }
 }
