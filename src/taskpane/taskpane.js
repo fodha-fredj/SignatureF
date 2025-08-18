@@ -27,15 +27,18 @@ Office.onReady((info) => {
     const downloadBtn = document.getElementById("download-signature-btn");
     const previewBtn = document.getElementById("preview-signature-btn");
     const closeBtn = document.getElementById("close-preview-btn");
+    const refreshBtn = document.getElementById("refresh-signature-btn");
     
     // Remove existing event listeners
     insertBtn.removeEventListener("click", insertSignature);
     insertBtn.removeEventListener("click", toggleSignatureActivation);
     if (downloadBtn) downloadBtn.removeEventListener("click", downloadSignatureAsHTML);
+    if (refreshBtn) refreshBtn.removeEventListener("click", refreshSignatureData);
     
     // Add event listeners
     insertBtn.addEventListener("click", toggleSignatureActivation);
     if (downloadBtn) downloadBtn.addEventListener("click", downloadSignatureAsHTML);
+    if (refreshBtn) refreshBtn.addEventListener("click", refreshSignatureData);
   }
 });
 
@@ -910,7 +913,7 @@ async function generateSignatureHtml(data) {
     <table style="font-family: 'Roboto', sans-serif; font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center; position: relative; overflow: hidden;">
-          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px; object-fit: cover; object-position: center; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px; min-width: 320px;">
+          <img src="${data.company_bg_image || 'https://your-domain.com/assets/banner.png'}" alt="Banner" style="width: 100%; height: 80px;object-position: center; display: block; border-top-left-radius: 8px; border-top-right-radius: 8px; min-width: 320px;">
         </td>
       </tr>
       <tr>
@@ -1352,6 +1355,85 @@ async function toggleSignatureActivation() {
     const email = insertBtn.dataset.email;
     if (email) {
       await updateActivationButton(email);
+    }
+  }
+}
+
+/**
+ * Refresh signature data by reloading from API and updating cache
+ */
+async function refreshSignatureData() {
+  const refreshBtn = document.getElementById("refresh-signature-btn");
+  const insertBtn = document.getElementById("insert-signature-btn");
+  
+  if (!refreshBtn || refreshBtn.disabled) return;
+  
+  try {
+    // Check if signature is currently activated
+    const isActivated = insertBtn && insertBtn.dataset.activated === 'true';
+    const email = insertBtn && insertBtn.dataset.email;
+    
+    if (!isActivated) {
+      showError('Please activate signature first before refreshing.');
+      return;
+    }
+    
+    if (!email) {
+      showError('User email not available. Please reload the add-in.');
+      return;
+    }
+    
+    // Show loading state on refresh button
+    refreshBtn.disabled = true;
+    const originalContent = refreshBtn.innerHTML;
+    refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    // Clear existing cache to force fresh data
+    await clearSignatureCache(email);
+    console.log('🗑️ Cache cleared for refresh');
+    
+    // Reload signature data from API
+    await loadSignatureData();
+    
+    // If signature is still activated after reload, update the cache and insert signature
+    if (insertBtn.dataset.activated === 'true' && window.signatureData) {
+      try {
+        // Generate fresh signature HTML
+        const signatureHtml = await generateSignatureHtml(window.signatureData);
+        
+        // Save fresh data to cache
+        const cacheResult = await saveSignatureCache(email, window.signatureData, signatureHtml);
+        if (cacheResult) {
+          console.log('✅ Fresh signature data cached successfully');
+        } else {
+          console.log('⚠️ Failed to cache refreshed signature data');
+        }
+        
+        // Insert the refreshed signature automatically
+        await insertSignature(window.signatureData.profile_link);
+        showSuccess('Signature data refreshed and inserted successfully!');
+        
+      } catch (cacheError) {
+        console.error('Error caching or inserting refreshed data:', cacheError);
+        // Still try to insert signature even if caching fails
+        try {
+          await insertSignature(window.signatureData.profile_link);
+          showSuccess('Signature refreshed and inserted (caching failed).');
+        } catch (insertError) {
+          console.error('Error inserting signature:', insertError);
+          showError('Signature refreshed but insertion failed.');
+        }
+      }
+    }
+    
+  } catch (error) {
+    console.error('Error refreshing signature data:', error);
+    showError(`Failed to refresh signature data: ${error.message}`);
+  } finally {
+    // Restore button state
+    if (refreshBtn) {
+      refreshBtn.disabled = false;
+      refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
     }
   }
 }
