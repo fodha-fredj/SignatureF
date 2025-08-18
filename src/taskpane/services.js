@@ -7,35 +7,42 @@
  */
 async function getEmail() {
    // Fetch current user email
-    let email = '';
-try {
-      Office.context.mailbox.getUserIdentityTokenAsync((result) => {
-        if (result.status === Office.AsyncResultStatus.Succeeded) {
-          // Parse the token to get user info
-          const token = result.value;
-          console.log('User identity token:', token);
-          
-          // For Outlook, we can also try to get the user's email directly
-          if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
-            email = Office.context.mailbox.userProfile.emailAddress;
-            console.log('Current user email:', email);
-            return email;
-          } else {
-            console.log('User email not available through userProfile');
-          }
-        } else {
-          console.error('Failed to get user identity token:', result.error);
-        }
-      });
-      
-      // Alternative method to get email
+   try {
+      // Primary method: Direct access to user profile (most reliable in launch events)
       if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
-        email = Office.context.mailbox.userProfile.emailAddress;
+        const email = Office.context.mailbox.userProfile.emailAddress;
         console.log('Current user email (direct access):', email);
         return email;
       }
+
+      // Fallback method: Try to get user identity token (may fail in launch events)
+      console.log('Trying fallback method: getUserIdentityTokenAsync...');
+      
+      return new Promise((resolve, reject) => {
+        Office.context.mailbox.getUserIdentityTokenAsync((result) => {
+          if (result.status === Office.AsyncResultStatus.Succeeded) {
+            console.log('User identity token retrieved successfully');
+            
+            // Try to get email from userProfile again after token retrieval
+            if (Office.context.mailbox.userProfile && Office.context.mailbox.userProfile.emailAddress) {
+              const email = Office.context.mailbox.userProfile.emailAddress;
+              console.log('Current user email (from token context):', email);
+              resolve(email);
+            } else {
+              console.log('User email not available through userProfile after token');
+              resolve(null);
+            }
+          } else {
+            console.error('Failed to get user identity token:', result.error);
+            console.log('This is normal in launch events - continuing without token');
+            resolve(null);
+          }
+        });
+      });
+      
     } catch (error) {
       console.error('Error fetching user email:', error);
+      return null;
     }
 }
 /**
