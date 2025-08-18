@@ -5,103 +5,194 @@
 
 const { is } = require("core-js/core/object");
 
-async function onNewMessageComposeHandler(event) {
-  // Check current activation status
-  const profile_link = await getProfileID();
-  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
-
-    if (!profile_link) {
-      return null;
-    }
-
-    // Get user data
-    const userData = await getUserData(profile_link);
+/**
+ * Helper function to test roaming settings
+ */
+function testRoamingSettings() {
+  try {
+    console.log('Testing roaming settings...');
     
-    if (!userData) {
-      return null;
-    }
+    // Test write
+    const testData = 'test-signature-html';
+    Office.context.roamingSettings.set("testSignature", testData);
+    Office.context.roamingSettings.saveAsync((saveResult) => {
+      if (saveResult.status === Office.AsyncResultStatus.Succeeded) {
+        console.log('Test data saved successfully');
+        
+        // Test read
+        const retrievedData = Office.context.roamingSettings.get("testSignature");
+        console.log('Retrieved test data:', retrievedData);
+        
+        if (retrievedData === testData) {
+          console.log('✅ Roaming settings working correctly');
+        } else {
+          console.log('❌ Roaming settings read/write mismatch');
+        }
+      } else {
+        console.error('Failed to save test data:', saveResult.error.message);
+      }
+    });
+  } catch (error) {
+    console.error('Error testing roaming settings:', error);
+  }
+}
+
+async function onNewMessageComposeHandler(event) {
+  console.log('🚀 NEW MESSAGE COMPOSE EVENT TRIGGERED');
+  
+  // Test roaming settings functionality
+  testRoamingSettings();
+  
+  // Check current activation status
+  //const profile_link = await getProfileID();
+  const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+  console.log('📧 Profile Link:', profile_link);
+
+  if (!profile_link) {
+    console.log('❌ No profile link found, aborting');
+    event.completed();
+    return;
+  }
+
+  // Get user data
+  console.log('📊 Fetching user data...');
+  const userData = await getUserData(profile_link);
+  console.log('📊 User data received:', userData);
+  
+  if (!userData) {
+    console.log('❌ No user data found, aborting');
+    event.completed();
+    return;
+  }
+  
+  console.log('🔍 Checking signature activation for email:', userData.email);
   const isActivated = await checkSignatureActivation(userData.email);
-  console.log('from launch user data', isActivated);
-  // if(isActivated) {
-  //   insertSignatureOnCompose(event);
-  // }
+  console.log('✅ Signature activation status:', isActivated);
+  
+  if (isActivated) {
+    console.log('✅ Signature is activated, proceeding to insert signature');
+    insertSignatureOnCompose(event);
+  } else {
+    console.log('⚠️ Signature is NOT activated, skipping insertion');
+    event.completed();
+  }
 }
 
 async function onNewAppointmentComposeHandler(event) {
   // Check current activation status
-  // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+  //const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
   const profile_link = await getProfileID();
 
   if (!profile_link) {
-    return null;
+    event.completed();
+    return;
   }
 
   // Get user data
   const userData = await getUserData(profile_link);
   if (!userData) {
-    return null;
+    event.completed();
+    return;
   }
+  
   const isActivated = await checkSignatureActivation(userData.email);
-  // if (isActivated) {
-  //   insertSignatureOnCompose(event);
-  // }
+  if (isActivated) {
+    insertSignatureOnCompose(event);
+  } else {
+    event.completed();
+  }
 }
 
 async function insertSignatureOnCompose(event) {
+  console.log('🎯 STARTING SIGNATURE INSERTION PROCESS');
   let loadingInserted = false;
   
   try {
+    // Debug: Check if Office context is available
+    console.log('Office context available:', typeof Office !== 'undefined');
+    console.log('Office.context available:', typeof Office.context !== 'undefined');
+    console.log('Office.context.roamingSettings available:', typeof Office.context.roamingSettings !== 'undefined');
+    
+    // Wait for Office to be ready before accessing roaming settings
+    await new Promise((resolve) => {
+      if (Office.context && Office.context.roamingSettings) {
+        resolve();
+      } else {
+        Office.onReady(() => {
+          resolve();
+        });
+      }
+    });
+    
+    console.log('� Office context is ready, proceeding with signature insertion');
+    
+    // Skip cache for now and go directly to API
+    console.log('🔄 Fetching fresh signature from API...');
+    
     // Insert loading text first
-    const loadingText = '<p style="color: #666; font-style: italic; font-size: 12px;">Loading signature...</p>';
+    const loadingText = '';
+    console.log('📝 Inserting loading text...');
     
     // Insert loading text at the end of the email body
     Office.context.mailbox.item.body.setSelectedDataAsync(
       loadingText,
       { coercionType: Office.CoercionType.Html },
       async (loadingResult) => {
+        console.log('📝 Loading text insertion result:', loadingResult.status);
+        
         if (loadingResult.status === Office.AsyncResultStatus.Succeeded) {
           loadingInserted = true;
-          console.log('Loading text inserted');
+          console.log('✅ Loading text inserted successfully');
           
           try {
-            // Check if signature data is available
+            console.log('📊 Getting signature data...');
             const signatureData = await getSignatureData();
+            console.log('📊 Signature data received:', signatureData ? 'SUCCESS' : 'FAILED');
             
             if (signatureData) {
-              console.log('Signature data found, generating signature...');
+              console.log('🎨 Generating signature HTML...');
               
               // Generate the signature HTML
               const signatureHtml = await generateSignatureHtmlForLaunchEvent(signatureData);
+              console.log('🎨 Signature HTML generated:', signatureHtml ? 'SUCCESS' : 'FAILED');
               
               if (signatureHtml) {
-                console.log('Signature HTML generated, replacing loading text with signature');
+                console.log('🎨 Signature HTML length:', signatureHtml.length);
+                console.log('🔄 Replacing loading text with signature...');
+                
                 // First clear the loading text, then insert signature
                 Office.context.mailbox.item.body.setSelectedDataAsync(
                   '',
                   { coercionType: Office.CoercionType.Html },
                   (clearResult) => {
+                    console.log('🗑️ Clear loading text result:', clearResult.status);
+                    
                     if (clearResult.status === Office.AsyncResultStatus.Succeeded) {
+                      console.log('✅ Loading text cleared, inserting signature...');
+                      
                       // Now insert the signature
                       Office.context.mailbox.item.body.setSelectedDataAsync(
-                        signatureHtml,
+                        `<br><br><br><br><br>${signatureHtml}`,
                         { coercionType: Office.CoercionType.Html },
                         (insertResult) => {
+                          console.log('📝 Signature insertion result:', insertResult.status);
+                          
                           if (insertResult.status === Office.AsyncResultStatus.Succeeded) {
-                            console.log('Signature inserted successfully on compose');
+                            console.log('🎉 SUCCESS: Signature inserted successfully on compose!');
                           } else {
-                            console.error('Failed to insert signature:', insertResult.error.message);
+                            console.error('❌ FAILED: Failed to insert signature:', insertResult.error.message);
                           }
                           event.completed();
                         }
                       );
                     } else {
-                      console.error('Failed to clear loading text:', clearResult.error.message);
+                      console.error('❌ Failed to clear loading text:', clearResult.error.message);
                       event.completed();
                     }
                   }
                 );
               } else {
-                console.log('No signature HTML generated, removing loading text');
+                console.log('❌ No signature HTML generated, removing loading text');
                 // Remove loading text if no signature generated
                 Office.context.mailbox.item.body.setSelectedDataAsync(
                   '',
@@ -112,7 +203,7 @@ async function insertSignatureOnCompose(event) {
                 );
               }
             } else {
-              console.log('No signature data available, removing loading text');
+              console.log('❌ No signature data available, removing loading text');
               // Remove loading text if no signature data
               Office.context.mailbox.item.body.setSelectedDataAsync(
                 '',
@@ -123,7 +214,7 @@ async function insertSignatureOnCompose(event) {
               );
             }
           } catch (error) {
-            console.error('Error while processing signature:', error);
+            console.error('❌ Error while processing signature:', error);
             // Remove loading text on error
             if (loadingInserted) {
               Office.context.mailbox.item.body.setSelectedDataAsync(
@@ -138,13 +229,13 @@ async function insertSignatureOnCompose(event) {
             }
           }
         } else {
-          console.error('Failed to insert loading text:', loadingResult.error.message);
+          console.error('❌ Failed to insert loading text:', loadingResult.error.message);
           event.completed();
         }
       }
     );
   } catch (error) {
-    console.error('Error in insertSignatureOnCompose:', error);
+    console.error('❌ Error in insertSignatureOnCompose:', error);
     event.completed();
   }
 }
@@ -153,7 +244,7 @@ async function getSignatureData() {
   try {
     // Use the same profile link as in taskpane.js
     const profile_link = await getProfileID();
-    // const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
+    //const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
 
     if (!profile_link) {
       return null;
