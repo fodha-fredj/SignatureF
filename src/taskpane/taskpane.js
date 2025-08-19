@@ -94,6 +94,126 @@ async function loadSignatureData() {
 }
 
 /**
+ * Build contact items array in specified order
+ */
+function buildContactItems(data, toggleData, contactBase64, showDefaults = false) {
+  const contactItems = [];
+  
+  // 1. Email
+  if (toggleData.email || showDefaults) {
+    const emailValue = data.email && data.email !== "N/A" ? data.email : (showDefaults ? "your.email@company.com" : null);
+    if (emailValue) {
+      contactItems.push({
+        icon: contactBase64.email,
+        alt: "Email",
+        content: `<a href="mailto:${emailValue}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${emailValue}</a>`,
+        isLink: true
+      });
+    }
+  }
+  
+  // 2. Phone
+  if (toggleData.mobile || showDefaults) {
+    const phoneValue = data.phone && data.phone !== "N/A" ? data.phone : (showDefaults ? "N/A" : null);
+    if (phoneValue) {
+      contactItems.push({
+        icon: contactBase64.phone,
+        alt: "Phone",
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${phoneValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  // 3. Extension (separate from phone)
+  if (toggleData.extension || showDefaults) {
+    let extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "N/A" : null);
+    
+    // Remove "EXT" or "ext" text from the extension value
+    if (extensionValue && extensionValue !== "N/A") {
+      extensionValue = extensionValue.replace(/ext\.?\s*/gi, '').trim();
+    }
+    
+    if (extensionValue) {
+      contactItems.push({
+        icon: contactBase64.phoneExt,
+        alt: "Extension",
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${extensionValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  // 4. Website
+  if (toggleData.company_website || showDefaults) {
+    const websiteValue = data.website && data.website !== "N/A" ? data.website : (showDefaults ? "www.yourwebsite.com" : null);
+    if (websiteValue) {
+      contactItems.push({
+        icon: contactBase64.website,
+        alt: "Website",
+        content: `<a href="https://${websiteValue}" target="_blank" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${websiteValue}</a>`,
+        isLink: true
+      });
+    }
+  }
+  
+  // 5. Location
+  if (toggleData.company_location || showDefaults) {
+    let addressValue = null;
+    
+    // Try to get address from company locations first
+    if (data.company_locations && data.company_locations.length > 0 && data.company_locations[0].title) {
+      addressValue = data.company_locations[0].title;
+    } else if (showDefaults) {
+      addressValue = "your.address";
+    }
+    
+    if (addressValue) {
+      contactItems.push({
+        icon: contactBase64.location,
+        alt: "Location",
+        content: `<span style="color: #555; font-family: 'Roboto', sans-serif;">${addressValue}</span>`,
+        isLink: false
+      });
+    }
+  }
+  
+  return contactItems;
+}
+
+/**
+ * Build contact lines with maximum 2 items per line
+ */
+function buildContactLines(contactItems, toggledata) {
+  const contactLines = [];
+  for (let i = 0; i < contactItems.length; i += 2) {
+    const item1 = contactItems[i];
+    const item2 = contactItems[i + 1];
+    
+    // Check if item1 is a location and wrap in link if so
+    let item1Content = item1.content;
+    if (item1.alt === "Location" && companyLocationLink) {
+      item1Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${item1.content}</a>`;
+    }
+    
+    let line = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item1Content}`;
+    
+    if (item2) {
+      // Check if item2 is a location and wrap in link if so
+      let item2Content = item2.content;
+      if (item2.alt === "Location" && companyLocationLink) {
+        item2Content = `<a href="${companyLocationLink}" style="color: #555; text-decoration: none; font-family: 'Roboto', sans-serif;">${item2.content}</a>`;
+      }
+      
+      line += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 3px;"> ${item2Content}`;
+    }
+    
+    contactLines.push(line);
+  }
+  return contactLines;
+}
+
+/**
  * Populate the signature card with real API data
  */
 async function populateSignatureCard(profile_link, data, parameters) {
@@ -222,7 +342,7 @@ async function populateSignatureCard(profile_link, data, parameters) {
     // Build contact items and lines using the same logic as signature generation
     // Use showDefaults=true for task pane display to show default values when data is missing
     const contactItems = buildContactItems(data, toggleData, contactBase64, true);
-    const contactLines = buildContactLines(contactItems, companyLocationLink);
+    const contactLines = buildContactLines(contactItems);
     
     // Update the contact container with new formatting
     if (contactLines.length > 0) {
