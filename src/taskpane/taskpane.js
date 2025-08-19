@@ -937,7 +937,7 @@ async function generateSignatureHtml(data) {
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"}; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
@@ -971,7 +971,7 @@ async function generateSignatureHtml(data) {
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: ${toggleData.position_en && toggleData.position_ar ? "'Roboto', 'Sans', sans-serif" : toggleData.position_ar ? "'Sans', sans-serif" : "'Roboto', sans-serif"}; font-style: normal;">
                     ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${primaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: 'Roboto', sans-serif; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: 'Roboto', sans-serif; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
                 </div>
               </td>
             </tr>` : ''}

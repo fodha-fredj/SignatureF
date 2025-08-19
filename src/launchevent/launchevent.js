@@ -223,7 +223,23 @@ async function getSignatureData() {
     return null;
   }
 }
+// extract location from object
+  function openFirstCompanyLocationOnMap(data) {
+    if (!data.company_locations || data.company_locations.length === 0) {
+        console.warn("No company locations available.");
+        return;
+    }
 
+    const location = data.company_locations[0];
+    console.log(`<Company locations first ob>: ${location}`);
+    console.log(`Opening location: ${location.latitude}, ${location.longitude}`);
+    const lat = location.latitude;
+    const lng = location.longitude;
+
+    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+
+    return googleMapsUrl;
+  }
 // Simplified signature generation for launch events
 async function generateSignatureHtmlForLaunchEvent(data) {
   try {
@@ -303,7 +319,7 @@ async function generateSignatureHtmlForLaunchEvent(data) {
     if (data.company_locations && Array.isArray(data.company_locations) && data.company_locations.length > 0) {
       const location = data.company_locations[0];
       if (location.address) {
-        companyLocationLink = `https://maps.google.com/?q=${encodeURIComponent(location.address)}`;
+        companyLocationLink = openFirstCompanyLocationOnMap(data);
       }
     }
     
