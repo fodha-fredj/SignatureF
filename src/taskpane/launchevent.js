@@ -8,11 +8,11 @@ async function onNewMessageComposeHandler(event) {
   const isActivated = await checkSignatureActivation(userEmail);
 
   if (isActivated) {
-    console.log('✅ Signature is activated, proceeding to insert signature');
-    console.log('🔄 Handing over to insertSignatureOnCompose...');
+    console.log('Signature is activated, proceeding to insert signature');
+    console.log('Handing over to insertSignatureOnCompose...');
     await insertSignatureOnCompose(event);
   } else {
-    console.log('⚠️ Signature is NOT activated, skipping insertion');
+    console.log('Signature is NOT activated, skipping insertion');
     event.completed();
   }
   const totalTime = performance.now() - startInsertions;
@@ -21,8 +21,8 @@ async function onNewMessageComposeHandler(event) {
 
 async function insertSignatureOnCompose(event) {
   const startTime = performance.now();
-  console.log('🎯 STARTING SIGNATURE INSERTION PROCESS');
-  console.log('⏱️ START TIME:', new Date().toISOString());
+  console.log('STARTING SIGNATURE INSERTION PROCESS');
+  console.log('START TIME:', new Date().toISOString());
   
   // Timing variables for final summary
   let step1Time = 0;  // API calls
@@ -32,20 +32,20 @@ async function insertSignatureOnCompose(event) {
   try {
     // Step 1: Get signature data from API
     const step1Start = performance.now();
-    console.log('📋 STEP 1: Getting signature data...');
+    console.log('STEP 1: Getting signature data...');
     
     const signatureData = await getSignatureData();
     
     step1Time = performance.now() - step1Start;
-    console.log(`⏱️ STEP 1 COMPLETED: API calls in ${step1Time.toFixed(2)}ms`);
-    console.log('📊 Signature data received:', signatureData ? 'SUCCESS' : 'FAILED');
+    console.log(`STEP 1 COMPLETED: API calls in ${step1Time.toFixed(2)}ms`);
+    console.log('Signature data received:', signatureData ? 'SUCCESS' : 'FAILED');
     
     if (!signatureData) {
       const totalTime = performance.now() - startTime;
-      console.log('\n================== 📊 FAILED API CALL SUMMARY ==================');
-      console.log(`⏱️ STEP 1 (API Calls): ${step1Time.toFixed(2)}ms - FAILED HERE`);
+      console.log('\n================== FAILED API CALL SUMMARY ==================');
+      console.log(`STEP 1 (API Calls): ${step1Time.toFixed(2)}ms - FAILED HERE`);
       console.log('─────────────────────────────────────────────────────────────────');
-      console.log(`❌ TOTAL TIME BEFORE FAILURE: ${totalTime.toFixed(2)}ms`);
+      console.log(`TOTAL TIME BEFORE FAILURE: ${totalTime.toFixed(2)}ms`);
       console.log('================================================================\n');
       event.completed();
       return;
@@ -53,21 +53,21 @@ async function insertSignatureOnCompose(event) {
 
     // Step 2: Generate signature HTML
     const step2Start = performance.now();
-    console.log('📋 STEP 2: Generating signature HTML...');
+    console.log('STEP 2: Generating signature HTML...');
     
     const signatureHtml = await generateSignatureHtmlForLaunchEvent(signatureData);
     
     step2Time = performance.now() - step2Start;
-    console.log(`⏱️ STEP 2 COMPLETED: HTML generation in ${step2Time.toFixed(2)}ms`);
-    console.log('🎨 Signature HTML generated:', signatureHtml ? 'SUCCESS' : 'FAILED');
+    console.log(`STEP 2 COMPLETED: HTML generation in ${step2Time.toFixed(2)}ms`);
+    console.log('Signature HTML generated:', signatureHtml ? 'SUCCESS' : 'FAILED');
 
     if (!signatureHtml) {
       const totalTime = performance.now() - startTime;
       console.log('\n=============== 📊 FAILED HTML GENERATION SUMMARY ===============');
-      console.log(`⏱️ STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
-      console.log(`⏱️ STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms - FAILED HERE`);
+      console.log(`STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
+      console.log(`STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms - FAILED HERE`);
       console.log('─────────────────────────────────────────────────────────────────');
-      console.log(`❌ TOTAL TIME BEFORE FAILURE: ${totalTime.toFixed(2)}ms`);
+      console.log(`TOTAL TIME BEFORE FAILURE: ${totalTime.toFixed(2)}ms`);
       console.log('================================================================\n');
       event.completed();
       return;
@@ -75,12 +75,12 @@ async function insertSignatureOnCompose(event) {
 
     // Step 3: Insert signature
     const step3Start = performance.now();
-    console.log('📋 STEP 3: Inserting signature into email...');
-    console.log('📏 Signature HTML size:', signatureHtml.length, 'characters');
-    console.log('📄 HTML preview (first 200 chars):', signatureHtml.substring(0, 200) + '...');
+    console.log('STEP 3: Inserting signature into email...');
+    console.log('Signature HTML size:', signatureHtml.length, 'characters');
+    console.log('HTML preview (first 200 chars):', signatureHtml.substring(0, 200) + '...');
     
     const insertStartTime = performance.now();
-    console.log('⏳ Starting Office.context.mailbox.item.body.setSelectedDataAsync...');
+    console.log('Starting Office.context.mailbox.item.body.setSelectedDataAsync...');
 
     Office.context.mailbox.item.body.setSelectedDataAsync(
       `<br><br><br><br><br>${signatureHtml}`,
@@ -91,27 +91,27 @@ async function insertSignatureOnCompose(event) {
         const officeApiTime = insertCallbackTime - insertStartTime;
         const totalTime = insertCallbackTime - startTime;
 
-        console.log(`⏱️ Office.js API call time: ${officeApiTime.toFixed(2)}ms`);
-        console.log(`⏱️ STEP 3 COMPLETED: Signature insertion in ${step3Time.toFixed(2)}ms`);
-        console.log('📊 Insert result status:', insertResult.status);
+        console.log(`Office.js API call time: ${officeApiTime.toFixed(2)}ms`);
+        console.log(`STEP 3 COMPLETED: Signature insertion in ${step3Time.toFixed(2)}ms`);
+        console.log('Insert result status:', insertResult.status);
         
         if (insertResult.status !== Office.AsyncResultStatus.Succeeded) {
-          console.error('❌ Insert result error:', insertResult.error);
+          console.error('Insert result error:', insertResult.error);
         }
 
-        // 📊 COMPLETE TIMING SUMMARY
-        console.log('\n=================== 📊 SIGNATURE INSERTION SUMMARY ===================');
-        console.log(`⏱️ STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
-        console.log(`⏱️ STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms`);
-        console.log(`⏱️ STEP 3 (Signature Insertion): ${step3Time.toFixed(2)}ms`);
+        // COMPLETE TIMING SUMMARY
+        console.log('\n=================== SIGNATURE INSERTION SUMMARY ===================');
+        console.log(`STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
+        console.log(`STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms`);
+        console.log(`STEP 3 (Signature Insertion): ${step3Time.toFixed(2)}ms`);
         console.log('─────────────────────────────────────────────────────────────────────');
-        console.log(`🚀 TOTAL SIGNATURE TIME: ${totalTime.toFixed(2)}ms`);
+        console.log(`TOTAL SIGNATURE TIME: ${totalTime.toFixed(2)}ms`);
         console.log('=====================================================================\n');
         
         if (insertResult.status === Office.AsyncResultStatus.Succeeded) {
-          console.log('🎉 SUCCESS: Signature inserted successfully!');
+          console.log('SUCCESS: Signature inserted successfully!');
         } else {
-          console.error('❌ FAILED: Failed to insert signature:', insertResult.error.message);
+          console.error('FAILED: Failed to insert signature:', insertResult.error.message);
         }
         event.completed();
       }
@@ -119,15 +119,15 @@ async function insertSignatureOnCompose(event) {
 
   } catch (error) {
     const totalTime = performance.now() - startTime;
-    console.error('❌ Error in insertSignatureOnCompose:', error);
+    console.error('Error in insertSignatureOnCompose:', error);
     
     // 📊 ERROR TIMING SUMMARY
-    console.log('\n==================== 📊 ERROR SUMMARY ====================');
-    console.log(`⏱️ STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
-    console.log(`⏱️ STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms`);
+    console.log('\n==================== ERROR SUMMARY ====================');
+    console.log(`STEP 1 (API Calls): ${step1Time.toFixed(2)}ms`);
+    console.log(`STEP 2 (HTML Generation): ${step2Time.toFixed(2)}ms`);
     console.log('─────────────────────────────────────────────────────────────');
-    console.log(`💥 TOTAL TIME BEFORE ERROR: ${totalTime.toFixed(2)}ms`);
-    console.log(`💥 ERROR: ${error.message}`);
+    console.log(`TOTAL TIME BEFORE ERROR: ${totalTime.toFixed(2)}ms`);
+    console.log(`ERROR: ${error.message}`);
     console.log('=============================================================\n');
     
     event.completed();
@@ -136,12 +136,12 @@ async function insertSignatureOnCompose(event) {
 
 async function getSignatureData() {
   const functionStart = performance.now();
-  console.log('📋 API BREAKDOWN: Starting getSignatureData...');
+  console.log('API BREAKDOWN: Starting getSignatureData...');
   
   try {
     // Step 0: Check cache first
     const step0Start = performance.now();
-    console.log('💾 STEP 0: Checking signature cache...');
+    console.log('STEP 0: Checking signature cache...');
     
     // Get user email to check cache
     const userEmail = await getEmail();
@@ -152,69 +152,69 @@ async function getSignatureData() {
       console.log("Cached signature:", cachedSignature);
       if (cachedSignature) {
         const totalFunctionTime = performance.now() - functionStart;
-        console.log(`✅ STEP 0 COMPLETED: Found cached signature in ${step0Time.toFixed(2)}ms`);
-        console.log(`⚡ CACHE HIT! Total time saved: ${totalFunctionTime.toFixed(2)}ms`);
-        console.log(`📅 Cache timestamp: ${new Date(cachedSignature.timestamp).toISOString()}`);
+        console.log(`STEP 0 COMPLETED: Found cached signature in ${step0Time.toFixed(2)}ms`);
+        console.log(`CACHE HIT! Total time saved: ${totalFunctionTime.toFixed(2)}ms`);
+        console.log(`Cache timestamp: ${new Date(cachedSignature.timestamp).toISOString()}`);
         
         return cachedSignature.signatureData;
       }
     }
     
-    console.log(`📝 STEP 0 COMPLETED: No cache found, proceeding with API calls (${step0Time.toFixed(2)}ms)`);
+    console.log(`STEP 0 COMPLETED: No cache found, proceeding with API calls (${step0Time.toFixed(2)}ms)`);
     
     // Step 1.1: Get Profile ID
     const step11Start = performance.now();
-    console.log('📋 STEP 1.1: Getting profile ID...');
+    console.log('STEP 1.1: Getting profile ID...');
     
     const profile_link = await getProfileID();
     //const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
     
     const step11Time = performance.now() - step11Start;
-    console.log(`⏱️ STEP 1.1 COMPLETED: getProfileID in ${step11Time.toFixed(2)}ms`);
+    console.log(`⏱STEP 1.1 COMPLETED: getProfileID in ${step11Time.toFixed(2)}ms`);
 
     if (!profile_link) {
-      console.log('❌ No profile link found');
+      console.log('No profile link found');
       return null;
     }
 
     // Step 1.2: Get User Data
     const step12Start = performance.now();
-    console.log('📋 STEP 1.2: Getting user data...');
+    console.log('STEP 1.2: Getting user data...');
     
     const userData = await getUserData(profile_link);
     
     const step12Time = performance.now() - step12Start;
-    console.log(`⏱️ STEP 1.2 COMPLETED: getUserData in ${step12Time.toFixed(2)}ms`);
+    console.log(`STEP 1.2 COMPLETED: getUserData in ${step12Time.toFixed(2)}ms`);
     
     if (!userData) {
-      console.log('❌ No user data found');
+      console.log('No user data found');
       return null;
     }
 
     // Step 1.3: Get User Parameters
     const step13Start = performance.now();
-    console.log('📋 STEP 1.3: Getting user parameters...');
+    console.log('STEP 1.3: Getting user parameters...');
     
     const parameters = await getUserParameters(userData.decoded_company_id);
     
     const step13Time = performance.now() - step13Start;
-    console.log(`⏱️ STEP 1.3 COMPLETED: getUserParameters in ${step13Time.toFixed(2)}ms`);
+    console.log(`STEP 1.3 COMPLETED: getUserParameters in ${step13Time.toFixed(2)}ms`);
     
     if (!parameters) {
-      console.log('❌ No parameters found');
+      console.log('No parameters found');
       return null;
     }
 
     // Step 1.4: Build Signature Data
     const step14Start = performance.now();
-    console.log('📋 STEP 1.4: Building signature data...');
+    console.log('📋TEP 1.4: Building signature data...');
     
     const result = await buildSignatureData(profile_link, userData, parameters);
     
     const step14Time = performance.now() - step14Start;
     const totalFunctionTime = performance.now() - functionStart;
-    console.log(`⏱️ STEP 1.4 COMPLETED: buildSignatureData in ${step14Time.toFixed(2)}ms`);
-    console.log(`⏱️ API BREAKDOWN TOTAL: ${totalFunctionTime.toFixed(2)}ms`);
+    console.log(`STEP 1.4 COMPLETED: buildSignatureData in ${step14Time.toFixed(2)}ms`);
+    console.log(`API BREAKDOWN TOTAL: ${totalFunctionTime.toFixed(2)}ms`);
     
     return result;
   } catch (error) {
@@ -225,16 +225,16 @@ async function getSignatureData() {
 }
 
 // Simplified signature generation for launch events
-async function generateSignatureHtmlForLaunchEvent(data) {
+async function generateSignatureHtmlForLaunchEvent(signatureData) {
   try {
+    console.log(signatureData);
     // Get toggle data from parameters
-    const toggleData = data.parameters?.toggle_data || {};
+    const toggleData = signatureData.parameters?.toggle_data || {};
     
     // Generate QR code only if enabled - simplified for launch event
     let qrCodeDataURL = null;
     if (toggleData.qr_code) {
-      const qrUrl = `https://rabt.digital/profile/?id=${data.profile_link}`;
-      // Use a simple QR code service API instead of client-side generation
+      const qrUrl = `https://rabt.digital/profile/?id=${signatureData.profile_link}`;
       qrCodeDataURL = `https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${encodeURIComponent(qrUrl)}`;
     }
     
@@ -244,75 +244,75 @@ async function generateSignatureHtmlForLaunchEvent(data) {
     // Build social icons HTML - Add all social media platforms
     const socialIcons = [];
     if (toggleData.company_socials) {
-      if (iconBase64.facebook && data.socialLinks.facebook && data.socialLinks.facebook.trim() !== "") {
+      if (iconBase64.facebook && signatureData.socialLinks.facebook && signatureData.socialLinks.facebook.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.instagram && data.socialLinks.instagram && data.socialLinks.instagram.trim() !== "") {
+      if (iconBase64.instagram && signatureData.socialLinks.instagram && signatureData.socialLinks.instagram.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.linkedin && data.socialLinks.linkedin && data.socialLinks.linkedin.trim() !== "") {
+      if (iconBase64.linkedin && signatureData.socialLinks.linkedin && signatureData.socialLinks.linkedin.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.twitter && data.socialLinks.twitter && data.socialLinks.twitter.trim() !== "") {
+      if (iconBase64.twitter && signatureData.socialLinks.twitter && signatureData.socialLinks.twitter.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.whatsapp && data.socialLinks.whatsapp && data.socialLinks.whatsapp.trim() !== "") {
+      if (iconBase64.whatsapp && signatureData.socialLinks.whatsapp && signatureData.socialLinks.whatsapp.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.behance && data.socialLinks.behance && data.socialLinks.behance.trim() !== "") {
+      if (iconBase64.behance && signatureData.socialLinks.behance && signatureData.socialLinks.behance.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.dribbble && data.socialLinks.dribble && data.socialLinks.dribble.trim() !== "") {
+      if (iconBase64.dribbble && signatureData.socialLinks.dribbble && signatureData.socialLinks.dribbble.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
                       <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.reddit && data.socialLinks.reddit && data.socialLinks.reddit.trim() !== "") {
+      if (iconBase64.reddit && signatureData.socialLinks.reddit && signatureData.socialLinks.reddit.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.reddit}" style="text-decoration: none;"><img src="${iconBase64.reddit}" alt="Reddit" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.reddit}" style="text-decoration: none;"><img src="${iconBase64.reddit}" alt="Reddit" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.youtube && data.socialLinks.youtube && data.socialLinks.youtube.trim() !== "") {
+      if (iconBase64.youtube && signatureData.socialLinks.youtube && signatureData.socialLinks.youtube.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.youtube}" style="text-decoration: none;"><img src="${iconBase64.youtube}" alt="YouTube" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.youtube}" style="text-decoration: none;"><img src="${iconBase64.youtube}" alt="YouTube" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.snapchat && data.socialLinks.snapchat && data.socialLinks.snapchat.trim() !== "") {
+      if (iconBase64.snapchat && signatureData.socialLinks.snapchat && signatureData.socialLinks.snapchat.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.snapchat}" style="text-decoration: none;"><img src="${iconBase64.snapchat}" alt="Snapchat" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.snapchat}" style="text-decoration: none;"><img src="${iconBase64.snapchat}" alt="Snapchat" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
-      if (iconBase64.tiktok && data.socialLinks.tiktok && data.socialLinks.tiktok.trim() !== "") {
+      if (iconBase64.tiktok && signatureData.socialLinks.tiktok && signatureData.socialLinks.tiktok.trim() !== "") {
         socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
-                      <a href="${data.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
+                      <a href="${signatureData.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
       }
     }
-    
-    // Build contact information
-    const contactItems = buildContactItems(data, toggleData, contactBase64, false);
-    const contactLines = buildContactLines(contactItems);
-    
-    // Use colors from data object or defaults
-    const primaryColor = data.parameters?.color_data?.primary || "#333";
-    const secondaryColor = data.parameters?.color_data?.secondary || "#555";
-    
+
     // Get company location link
     let companyLocationLink = '';
-    if (data.company_locations && Array.isArray(data.company_locations) && data.company_locations.length > 0) {
-      const location = data.company_locations[0];
+    if (signatureData.company_locations && Array.isArray(signatureData.company_locations) && signatureData.company_locations.length > 0) {
+      const location = signatureData.company_locations[0];
       if (location.address) {
         companyLocationLink = `https://maps.google.com/?q=${encodeURIComponent(location.address)}`;
       }
     }
+
+    // Build contact information
+    const contactItems = buildContactItems(signatureData, toggleData, contactBase64, false);
+    const contactLines = buildContactLines(contactItems, companyLocationLink);
+
+    // Use colors from data object or defaults
+    const primaryColor = signatureData.parameters?.color_data?.primary || "#333";
+    const secondaryColor = signatureData.parameters?.color_data?.secondary || "#555";
     
     // Return the same signature HTML structure as in taskpane.js with proper fonts
     return `<br><br><br><br><br>
     <table style="font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center; line-height: 0; width: 320px; height: 80px; overflow: hidden;" width="320" height="80">
-          <img src="${data.company_bg_image}" alt="Banner" style="width: auto; height: 80px; min-width: 320px; display: block; border: 0; margin: 0 auto;" border="0">
+          <img src="${signatureData.company_bg_image}" alt="Banner" style="width: auto; height: 80px; min-width: 320px; display: block; border: 0; margin: 0 auto;" border="0">
         </td>
       </tr>
       <tr>
@@ -322,29 +322,29 @@ async function generateSignatureHtmlForLaunchEvent(data) {
               <!-- Profile Photo and QR Code at same level -->
               ${toggleData.picture == 1 ? `
               <td style="width: 20px; text-align: left; vertical-align: center; horizontal-align: center;">
-                <img src="${data.profilepicture && data.profilepicture.trim() !== "" && data.profilepicture !== "N/A" ? data.profilepicture : (data.company_bg_image && data.company_bg_image.trim() !== "" ? data.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 70px; height: 70px; object-fit: cover;">
+                <img src="${signatureData.profilepicture && signatureData.profilepicture.trim() !== "" && signatureData.profilepicture !== "N/A" ? signatureData.profilepicture : (signatureData.company_bg_image && signatureData.company_bg_image.trim() !== "" ? signatureData.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 70px; height: 70px; object-fit: cover;">
               </td>` : `
               <!-- Name and Title when no avatar - full width -->
               <td style="padding-left: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
                   ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
-                    ${data.name}
+                    ${signatureData.name}
                   </p>` : ''}
                   ${toggleData.name_ar ? `<p sstyle="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Sans', sans-serif; font-style: normal;">
-                    ${data.name_ar}
+                    ${signatureData.name_ar}
                   </p>` : ''}
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
-                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                    ${toggleData.position_en ? signatureData.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? signatureData.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${signatureData.company}</b></a></p>` : ''}
                 </div>
               </td>`}
               <!-- QR Code (conditional) -->
               ${toggleData.qr_code && qrCodeDataURL ? `
               <td style="text-align: right; vertical-align: top;"> 
                 <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
-                  <a href="https://rabt.digital/profile/?id=${data.profile_link}"><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px; display: block;"></a>
-                  <a href="https://rabt.digital/profile/?id=${data.profile_link}" style="text-decoration: none;"><div style="font-size: 8px; color: ${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: roboto; font-style: normal;">Let's Connect</div></a>
+                  <a href="https://rabt.digital/profile/?id=${signatureData.profile_link}"><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px; display: block;"></a>
+                  <a href="https://rabt.digital/profile/?id=${signatureData.profile_link}" style="text-decoration: none;"><div style="font-size: 8px; color: ${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: roboto; font-style: normal;">Let's Connect</div></a>
                 </div>       
               </td>` : '<td></td>'}
             </tr>
@@ -354,15 +354,15 @@ async function generateSignatureHtmlForLaunchEvent(data) {
               <td colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
                 <div style="pointer-events: none; user-select: none;">
                   ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
-                    ${data.name}
+                    ${signatureData.name}
                   </p>` : ''}
                   ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: sans; font-style: normal; ">
-                    ${data.name_ar}
+                    ${signatureData.name_ar}
                   </p>` : ''}
                   ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
-                    ${toggleData.position_en ? data.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? data.job_title_ar : ''}
+                    ${toggleData.position_en ? signatureData.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? signatureData.job_title_ar : ''}
                   </p>` : ''}
-                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${data.company}</b></a></p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${signatureData.company}</b></a></p>` : ''}
                 </div>
               </td>
             </tr>` : ''}
@@ -392,9 +392,9 @@ async function generateSignatureHtmlForLaunchEvent(data) {
     </table>
     
     <!-- Footer Text (conditional) - moved outside main signature table -->
-    ${data.parameters?.text_data?.description ? `
+    ${signatureData.parameters?.text_data?.description ? `
     <p style="font-size: 11px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: roboto; font-style: normal;">
-      ${data.parameters.text_data.description}
+      ${signatureData.parameters.text_data.description}
     </p>` : ''}`;
   } catch (error) {
     console.error('Error generating signature HTML:', error);
@@ -439,103 +439,6 @@ async function buildSignatureData(profile_link, userData, parameters) {
   return data;
 }
 
-// Helper function to build contact items
-function buildContactItems(data, toggleData, contactBase64, showDefaults = false) {
-  const contactItems = [];
-  
-  // 1. Email
-  if (toggleData.email || showDefaults) {
-    const emailValue = data.email && data.email !== "N/A" ? data.email : (showDefaults ? "your.email@company.com" : null);
-    if (emailValue) {
-      contactItems.push({
-        icon: contactBase64.email,
-        alt: "Email",
-        text: emailValue,
-        link: `mailto:${emailValue}`
-      });
-    }
-  }
-  
-  // 2. Phone (without extension)
-  if (toggleData.mobile || showDefaults) {
-    const phoneValue = data.phone && data.phone !== "N/A" ? data.phone : (showDefaults ? "+1 (555) 123-4567" : null);
-    if (phoneValue) {
-      contactItems.push({
-        icon: contactBase64.phone,
-        alt: "Phone",
-        text: phoneValue,
-        link: `tel:${phoneValue}`
-      });
-    }
-  }
-  
-  // 3. Phone with Extension
-  if (toggleData.extension || showDefaults) {
-    const phoneValue = data.phone && data.phone !== "N/A" ? data.phone : (showDefaults ? "+1 (555) 123-4567" : null);
-    const extensionValue = data.extension && data.extension !== "N/A" ? data.extension : (showDefaults ? "123" : null);
-    if (extensionValue) {
-      contactItems.push({
-        icon: contactBase64.phoneExt,
-        alt: "Phone Extension",
-        text: `${extensionValue}`,
-        link: `tel:${extensionValue}`
-      });
-    }
-  }
-  
-  // 4. Website
-  if (toggleData.website || showDefaults) {
-    const websiteValue = data.website && data.website !== "N/A" ? data.website : (showDefaults ? "www.company.com" : null);
-    if (websiteValue) {
-      contactItems.push({
-        icon: contactBase64.website,
-        alt: "Website",
-        text: websiteValue,
-        link: websiteValue.startsWith('http') ? websiteValue : `https://${websiteValue}`
-      });
-    }
-  }
-  
-  // 5. Location
-  if (toggleData.company_location || showDefaults) {
-    const locationValue = data.address && data.address !== "N/A" ? data.address : 
-                         (data.company_locations && data.company_locations !== "N/A" ? data.company_locations : 
-                         (showDefaults ? "123 Business St, City, State 12345" : null));
-    if (locationValue) {
-      contactItems.push({
-        icon: contactBase64.location,
-        alt: "Location",
-        text: locationValue,
-        link: `https://maps.google.com/?q=${encodeURIComponent(locationValue)}`
-      });
-    }
-  }
-  
-  return contactItems;
-}
-
-// Helper function to build contact lines - 2 per row with '|' separator
-function buildContactLines(contactItems) {
-  if (contactItems.length === 0) return [];
-  
-  const lines = [];
-  for (let i = 0; i < contactItems.length; i += 2) {
-    const item1 = contactItems[i];
-    const item2 = contactItems[i + 1];
-    
-    let lineHtml = `<img src="${item1.icon}" alt="${item1.alt}" style="width: 12px; height: 12px; margin-right: 6px; vertical-align: middle;">
-     <a href="${item1.link}" style="color: #555; text-decoration: none; font-family: 'Roboto';">${item1.text}</a>`;
-    
-    if (item2) {
-      lineHtml += ` | <img src="${item2.icon}" alt="${item2.alt}" style="width: 12px; height: 12px; margin-right: 6px; vertical-align: middle;">
-     <a href="${item2.link}" style="color: #555; text-decoration: none; font-family: 'Roboto';">${item2.text}</a>`;
-    }
-    
-    lines.push(lineHtml);
-  }
-  
-  return lines;
-}
 
 // QR Code generation function - using external API service for reliability
 async function generateQRCode(url, size = 50) {
