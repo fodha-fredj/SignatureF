@@ -557,3 +557,181 @@ function buildContactLines(contactItems, companyLocationLink) {
   }
   return contactLines;
 }
+
+// Simplified signature generation for launch events
+async function generateSignatureHtml(signatureData) {
+  try {
+    console.log(signatureData);
+    // Get toggle data from parameters
+    const toggleData = signatureData.parameters?.toggle_data || {};
+    
+    // Generate QR code only if enabled - simplified for launch event
+    let qrCodeDataURL = null;
+    if (toggleData.qr_code) {
+      const qrUrl = `https://rabt.digital/profile/?id=${signatureData.profile_link}`;
+      qrCodeDataURL = `https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=${encodeURIComponent(qrUrl)}`;
+    }
+    
+    const iconBase64 = await getSocialIconsBase64();
+    const contactBase64 = await getContactIconsBase64();
+    
+    // Build social icons HTML - Add all social media platforms
+    const socialIcons = [];
+    if (toggleData.company_socials) {
+      if (iconBase64.facebook && signatureData.socialLinks.facebook && signatureData.socialLinks.facebook.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.facebook}" style="text-decoration: none;"><img src="${iconBase64.facebook}" alt="Facebook" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.instagram && signatureData.socialLinks.instagram && signatureData.socialLinks.instagram.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.instagram}" style="text-decoration: none;"><img src="${iconBase64.instagram}" alt="Instagram" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.linkedin && signatureData.socialLinks.linkedin && signatureData.socialLinks.linkedin.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.linkedin}" style="text-decoration: none;"><img src="${iconBase64.linkedin}" alt="LinkedIn" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.twitter && signatureData.socialLinks.twitter && signatureData.socialLinks.twitter.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.twitter}" style="text-decoration: none;"><img src="${iconBase64.twitter}" alt="Twitter" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.whatsapp && signatureData.socialLinks.whatsapp && signatureData.socialLinks.whatsapp.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.whatsapp}" style="text-decoration: none;"><img src="${iconBase64.whatsapp}" alt="WhatsApp" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.behance && signatureData.socialLinks.behance && signatureData.socialLinks.behance.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.behance}" style="text-decoration: none;"><img src="${iconBase64.behance}" alt="Behance" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.dribbble && signatureData.socialLinks.dribbble && signatureData.socialLinks.dribbble.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${data.socialLinks.dribble}" style="text-decoration: none;"><img src="${iconBase64.dribbble}" alt="Dribbble" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.reddit && signatureData.socialLinks.reddit && signatureData.socialLinks.reddit.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.reddit}" style="text-decoration: none;"><img src="${iconBase64.reddit}" alt="Reddit" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.youtube && signatureData.socialLinks.youtube && signatureData.socialLinks.youtube.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.youtube}" style="text-decoration: none;"><img src="${iconBase64.youtube}" alt="YouTube" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.snapchat && signatureData.socialLinks.snapchat && signatureData.socialLinks.snapchat.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.snapchat}" style="text-decoration: none;"><img src="${iconBase64.snapchat}" alt="Snapchat" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+      if (iconBase64.tiktok && signatureData.socialLinks.tiktok && signatureData.socialLinks.tiktok.trim() !== "") {
+        socialIcons.push(`<div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin: 2px; vertical-align: top;">
+                      <a href="${signatureData.socialLinks.tiktok}" style="text-decoration: none;"><img src="${iconBase64.tiktok}" alt="TikTok" style="width: 20px; height: 20px; display: block;"></a></div>`);
+      }
+    }
+
+    // Get company location link
+    let companyLocationLink = '';
+    if (signatureData.company_locations && Array.isArray(signatureData.company_locations) && signatureData.company_locations.length > 0) {
+      const location = signatureData.company_locations[0];
+      if (location.address) {
+        companyLocationLink = `https://maps.google.com/?q=${encodeURIComponent(location.address)}`;
+      }
+    }
+
+    // Build contact information
+    const contactItems = buildContactItems(signatureData, toggleData, contactBase64, false);
+    const contactLines = buildContactLines(contactItems, companyLocationLink);
+
+    // Use colors from data object or defaults
+    const primaryColor = signatureData.parameters?.color_data?.primary || "#333";
+    const secondaryColor = signatureData.parameters?.color_data?.secondary || "#555";
+    
+    // Return the same signature HTML structure as in taskpane.js with proper fonts
+    return `<br><br><br><br><br>
+    <table style="font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
+      <tr>
+        <td style="padding: 0; text-align: center; line-height: 0; width: 320px; height: 80px; overflow: hidden;" width="320" height="80">
+          <img src="${signatureData.company_bg_image}" alt="Banner" style="width: auto; height: 80px; min-width: 320px; display: block; border: 0; margin: 0 auto;" border="0">
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 15px;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <!-- Profile Photo and QR Code at same level -->
+              ${toggleData.picture == 1 ? `
+              <td style="width: 20px; text-align: left; vertical-align: center; horizontal-align: center;">
+                <img src="${signatureData.profilepicture && signatureData.profilepicture.trim() !== "" && signatureData.profilepicture !== "N/A" ? signatureData.profilepicture : (signatureData.company_bg_image && signatureData.company_bg_image.trim() !== "" ? signatureData.company_bg_image : "../../assets/profile.png")}" alt="Profile" style="border-radius: 50%; width: 70px; height: 70px; object-fit: cover;">
+              </td>` : `
+              <!-- Name and Title when no avatar - full width -->
+              <td style="padding-left: 10px; text-align: left;">
+                <div style="pointer-events: none; user-select: none;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
+                    ${signatureData.name}
+                  </p>` : ''}
+                  ${toggleData.name_ar ? `<p sstyle="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: 'Sans', sans-serif; font-style: normal;">
+                    ${signatureData.name_ar}
+                  </p>` : ''}
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 4px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
+                    ${toggleData.position_en ? signatureData.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? signatureData.job_title_ar : ''}
+                  </p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; margin: 4px 0; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 15px; font-style: normal;">${signatureData.company}</b></a></p>` : ''}
+                </div>
+              </td>`}
+              <!-- QR Code (conditional) -->
+              ${toggleData.qr_code && qrCodeDataURL ? `
+              <td style="text-align: right; vertical-align: top;"> 
+                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; display: inline-block; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); min-width: max-content; width: auto;">
+                  <a href="https://rabt.digital/profile/?id=${signatureData.profile_link}"><img src="${qrCodeDataURL}" alt="QR Code" style="width: 50px; height: 50px; display: block;"></a>
+                  <a href="https://rabt.digital/profile/?id=${signatureData.profile_link}" style="text-decoration: none;"><div style="font-size: 8px; color: ${primaryColor}; margin-top: 3px; white-space: nowrap; line-height: 1.2; font-weight: 500; font-family: roboto; font-style: normal;">Let's Connect</div></a>
+                </div>       
+              </td>` : '<td></td>'}
+            </tr>
+            ${toggleData.picture == 1 ? `
+            <tr>
+              <!-- Name and Title when avatar is present - positioned below avatar -->
+              <td colspan="2" style="padding-left: 10px; padding-top: 10px; text-align: left;">
+                <div style="pointer-events: none; user-select: none;">
+                  ${toggleData.name_en ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: roboto; font-style: normal;">
+                    ${signatureData.name}
+                  </p>` : ''}
+                  ${toggleData.name_ar ? `<p style="margin: 0; font-weight: bold; font-size: 14px; color: ${primaryColor}; font-family: sans; font-style: normal; ">
+                    ${signatureData.name_ar}
+                  </p>` : ''}
+                  ${(toggleData.position_en || toggleData.position_ar) ? `<p style="margin: 2px 0; font-size: 14px; color: ${secondaryColor}; font-family: roboto; font-style: normal;">
+                    ${toggleData.position_en ? signatureData.title : ''}${(toggleData.position_en && toggleData.position_ar) ? ' ' : ''}${toggleData.position_ar ? signatureData.job_title_ar : ''}
+                  </p>` : ''}
+                  ${toggleData.company_name ? `<p style="color: ${secondaryColor}; font-family: roboto; font-style: normal;">at <a href="${companyLocationLink}" style="color: ${secondaryColor}; text-decoration: none; font-family: roboto; font-style: normal;"><b style="margin: 0; font-size: 13px; font-style: normal;">${signatureData.company}</b></a></p>` : ''}
+                </div>
+              </td>
+            </tr>` : ''}
+          </table>
+          
+          <!-- Contact Info (conditional) -->
+          ${contactLines.length > 0 ? `
+          <table style="width: 100%; margin-top: 10px;">
+            <tr>
+              <td style="font-size: 11px; padding-left: 10px; line-height: 1.4; font-family: roboto; font-style: normal;">   
+                ${contactLines.map(line => `<div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-family: roboto; font-style: normal;">${line}</div>`).join('')}
+              </td>
+            </tr>
+          </table>` : ''}
+
+          <!-- Social Icons (conditional) -->
+          ${socialIcons.length > 0 ? `
+          <table style="margin: 10px 0; text-align: left;" align="left">
+            <tr>
+              <td style="text-align: left; padding-left: 10px;">
+                ${socialIcons.join('')}
+              </td>
+            </tr>
+          </table>` : ''}
+        </td>
+      </tr>
+    </table>
+    
+    <!-- Footer Text (conditional) - moved outside main signature table -->
+    ${signatureData.parameters?.text_data?.description ? `
+    <p style="font-size: 11px; color: #666; margin-top: 10px; padding-left: 10px; margin-bottom: 0; font-family: roboto; font-style: normal;">
+      ${signatureData.parameters.text_data.description}
+    </p>` : ''}`;
+  } catch (error) {
+    console.error('Error generating signature HTML:', error);
+    return null;
+  }
+}
