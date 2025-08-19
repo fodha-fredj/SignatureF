@@ -5,7 +5,7 @@
   <ProviderName>Contoso</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="RabtSignature"/>
-  <Description DefaultValue="A template to get started."/>
+  <Description DefaultValue="Insert your signature automatically with RabtSignature."/>
   <IconUrl DefaultValue="https://localhost:4001/assets/logo.jpg"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:4001/assets/logo.jpg"/>
   <SupportUrl DefaultValue="https://www.contoso.com/help"/>
