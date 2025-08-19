@@ -42,9 +42,8 @@ Office.onReady((info) => {
   }
 });
 
-
 /**
- * Fetch signature data from API
+ * Fetch signature data
  */
 async function loadSignatureData() {
   try {
@@ -54,7 +53,6 @@ async function loadSignatureData() {
     
     // Step 1: POST request to get profile ID 
     const profile_link = await getProfileID();
-    //const profile_link = 'OEFtU1lpM0NzVUdvamRETzAzRFJsUT09';
     if (!profile_link) {
       throw new Error('Failed to get profile ID - check your account on Rabt Web Site');
     }
@@ -468,7 +466,7 @@ async function updateQRCodeDisplay(profile_link) {
 }
 
 // extract location from object
-  function openFirstCompanyLocationOnMap(data) {
+function openFirstCompanyLocationOnMap(data) {
     if (!data.company_locations || data.company_locations.length === 0) {
         console.warn("No company locations available.");
         return;

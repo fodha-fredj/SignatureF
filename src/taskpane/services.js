@@ -642,7 +642,8 @@ async function generateSignatureHtml(signatureData) {
     const secondaryColor = signatureData.parameters?.color_data?.secondary || "#555";
     
     // Return the same signature HTML structure as in taskpane.js with proper fonts
-    return `<br><br><br><br><br>
+    return `
+    <br><br><br><br><br>
     <table style="font-style: normal; width: 320px; border-collapse: collapse; border: 1px solid #eee; box-shadow: 0 2px 10px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden;">
       <tr>
         <td style="padding: 0; text-align: center; line-height: 0; width: 320px; height: 80px; overflow: hidden;" width="320" height="80">
